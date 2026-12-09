@@ -1,0 +1,36 @@
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { sessionInfo } from "@/dashboard/api/auth.functions";
+import { Shell } from "@/dashboard/components/Shell";
+
+export const Route = createFileRoute("/dashboard")({
+  staticData: { sitemap: "exclude-subtree" },
+  // Only the dashboard is an installable app: the manifest and icons are linked here, never on the company site.
+  head: () => ({
+    meta: [
+      { title: "Webbora Studio" }, { name: "robots", content: "noindex, nofollow" }, { name: "theme-color", content: "#f3f0ea" },
+      { name: "apple-mobile-web-app-capable", content: "yes" }, { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Studio" }, { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+    ],
+    links: [
+      { rel: "manifest", href: "/dashboard.webmanifest", type: "application/manifest+json" },
+      { rel: "apple-touch-icon", href: "/dashboard-icons/apple-touch-icon.png" },
+      { rel: "icon", type: "image/png", href: "/dashboard-icons/icon-192.png" },
+    ],
+  }),
+  beforeLoad: async ({ location }) => {
+    const info = await sessionInfo();
+    const path = location.pathname.replace(/\/$/, "");
+    const onLogin = path === "/dashboard/login";
+    if (!info.me) { if (!onLogin) throw redirect({ to: "/dashboard/login" }); return { me: null, needsSetup: info.needsSetup }; }
+    if (onLogin) throw redirect({ to: "/dashboard" });
+    if ((info.me.needs2fa || info.me.mustChangePassword) && path !== "/dashboard/security") throw redirect({ to: "/dashboard/security" });
+    return { me: info.me, needsSetup: false };
+  },
+  component: DashboardLayout,
+});
+
+function DashboardLayout() {
+  const { me } = Route.useRouteContext();
+  if (!me) return <Outlet />;
+  return <Shell me={me}><Outlet /></Shell>;
+}

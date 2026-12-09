@@ -1,0 +1,37 @@
+import { MongoClient, type Db } from "mongodb";
+
+let client: Promise<MongoClient> | undefined;
+export async function db(): Promise<Db> {
+  const uri = process.env["MONGODB_URI"] ?? "mongodb://127.0.0.1:27017";
+  client ??= new MongoClient(uri).connect();
+  const d = (await client).db(process.env["MONGODB_DB"] ?? "studio");
+  indexesReady ??= ensureIndexes(d);
+  await indexesReady;
+  return d;
+}
+let indexesReady: Promise<void> | undefined;
+async function ensureIndexes(d: Db) {
+  await d.collection("members").createIndex({ email: 1 }, { unique: true });
+  await d.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await d.collection("sessions").createIndex({ memberId: 1 });
+  await d.collection("audit").createIndex({ at: -1 });
+  await d.collection("audit").createIndex({ memberId: 1, at: -1 });
+  await d.collection("roles").createIndex({ key: 1 }, { unique: true });
+  await d.collection("clients").createIndex({ name: 1 });
+  await d.collection("clients").createIndex({ assignedTo: 1 });
+  await d.collection("contacts").createIndex({ clientId: 1 });
+  await d.collection("projects").createIndex({ clientId: 1 });
+  await d.collection("sites").createIndex({ clientId: 1 });
+  await d.collection("notes").createIndex({ clientId: 1, at: -1 });
+  await d.collection("files").createIndex({ clientId: 1, at: -1 });
+  await d.collection("activity").createIndex({ clientId: 1, at: -1 });
+  await d.collection("renewals").createIndex({ clientId: 1 });
+  await d.collection("renewals").createIndex({ expiresOn: 1 });
+  await d.collection("reminders_sent").createIndex({ renewalId: 1 });
+  await d.collection("notifications").createIndex({ memberId: 1, at: -1 });
+  await d.collection("notifications").createIndex({ memberId: 1, readAt: 1 });
+  await d.collection("invoices").createIndex({ clientId: 1, createdAt: -1 });
+  await d.collection("invoices").createIndex({ number: 1 }, { unique: true, partialFilterExpression: { number: { $type: "string" } } });
+  await d.collection("payments").createIndex({ invoiceId: 1 });
+  await d.collection("payments").createIndex({ reference: 1 });
+}

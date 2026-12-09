@@ -1,0 +1,4 @@
+- [x] Rename Webora to Webbora (incl. emails)
+- [x] Sitemap + robots
+- [x] Vercel Analytics
+- [ ] Google Analytics ID: waiting on user to paste it in .env

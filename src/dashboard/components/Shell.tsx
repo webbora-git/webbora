@@ -1,0 +1,162 @@
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { Bell, CalendarClock, Receipt, ChevronsLeft, ChevronsRight, ClipboardList, Download, Globe, KeyRound, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Users, UsersRound, X } from "lucide-react";
+import { logout } from "../api/auth.functions";
+import { unreadCount } from "../api/renewals.functions";
+import type { Me } from "../server/session";
+import { installApp, isIos, registerStudioWorker, usePwa } from "../lib/pwa";
+import { Btn, ReauthProvider } from "./ui";
+
+const L = Link as unknown as ComponentType<Record<string, unknown>>;
+type Icon = ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>;
+type Item = { to: string; label: string; icon: Icon; exact?: boolean; show: (c: Set<string>, role: string) => boolean };
+type Group = { title: string; items: Item[] };
+
+/** The menu is grouped the way Hodii's is: what you work on, the team, and the system. */
+const GROUPS: Group[] = [
+  { title: "Workspace", items: [
+    { to: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true, show: () => true },
+    { to: "/dashboard/clients", label: "Clients", icon: UsersRound, show: (c) => c.has("clients.view") },
+    { to: "/dashboard/renewals", label: "Renewals", icon: CalendarClock, show: (c) => c.has("domains.view") || c.has("hosting.view") || c.has("reminders.view") },
+    { to: "/dashboard/billing", label: "Billing", icon: Receipt, show: (c, r) => c.has("billing.view") || r === "client_owner" || r === "client_billing" },
+    { to: "/dashboard/notifications", label: "Notifications", icon: Bell, show: () => true },
+  ] },
+  { title: "Team", items: [
+    { to: "/dashboard/members", label: "Members", icon: Users, show: (c) => c.has("team.view") },
+    { to: "/dashboard/roles", label: "Roles", icon: KeyRound, show: (c) => c.has("team.view") || c.has("roles.manage") },
+  ] },
+  { title: "System", items: [
+    { to: "/dashboard/audit", label: "Audit log", icon: ClipboardList, show: (c) => c.has("audit.view") },
+    { to: "/dashboard/settings", label: "Settings", icon: Settings, show: (c) => c.has("settings.manage") },
+    { to: "/dashboard/security", label: "Security", icon: ShieldCheck, show: () => true },
+  ] },
+];
+const SECTION: Record<string, string> = { dashboard: "Overview", clients: "Clients", renewals: "Renewals", billing: "Billing", notifications: "Notifications", members: "Members", roles: "Roles", audit: "Audit log", settings: "Settings", security: "Security" };
+const MOBILE = "(max-width: 899px)";
+
+const Mark = ({ size = "h-9 w-9" }: { size?: string }) => (
+  <svg viewBox="0 0 32 32" aria-hidden="true" className={`${size} shrink-0`}><rect width="32" height="32" rx="9" className="fill-foreground" /><path d="M8 11l3.6 10L16 13.5 20.4 21 24 11" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="stroke-card" /></svg>
+);
+
+/**
+ * The frame: a full-height menu on the left that never scrolls and collapses to icons, a floating bar on top, the page, and a
+ * slim footer. On phones the menu hides, opens over the page, and a bottom bar holds Menu plus the first four pages.
+ */
+export function Shell({ me, children }: { me: Me; children: ReactNode }) {
+  const path = useRouterState({ select: (s) => s.location.pathname }).replace(/\/$/, "") || "/";
+  const nav = useNavigate();
+  const caps = new Set<string>(me.caps);
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.show(caps, me.role)) })).filter((g) => g.items.length);
+  const [open, setOpen] = useState(true), [mobile, setMobile] = useState(false);
+  const pwa = usePwa(), [help, setHelp] = useState(false), [unread, setUnread] = useState(0);
+  useEffect(() => {
+    const load = () => { unreadCount().then((r) => setUnread(r.unread)).catch(() => undefined); };
+    load();
+    const t = setInterval(load, 60_000);
+    window.addEventListener("studio-notifications", load);
+    return () => { clearInterval(t); window.removeEventListener("studio-notifications", load); };
+  }, []);
+  useEffect(() => {
+    registerStudioWorker();
+    const f = () => setHelp(true);
+    window.addEventListener("studio-install-help", f);
+    return () => window.removeEventListener("studio-install-help", f);
+  }, []);
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE);
+    const apply = () => { setMobile(mq.matches); if (mq.matches) setOpen(false); else { try { setOpen(localStorage.getItem("studio.side") !== "1"); } catch { setOpen(true); } } };
+    apply(); mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+  const toggle = () => setOpen((o) => { if (!mobile) { try { localStorage.setItem("studio.side", o ? "1" : "0"); } catch { /* private mode */ } } return !o; });
+  const overlay = mobile && open, wide = open;
+  const isOn = (i: Item) => (i.exact ? path === i.to : path.startsWith(i.to));
+  const section = SECTION[path.split("/").filter(Boolean)[1] ?? "dashboard"] ?? "Overview";
+  const signOut = async () => { await logout(); await nav({ to: "/dashboard/login" }); };
+
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!mobile) return;
+    const root = document.documentElement, set = () => root.style.setProperty("--tab-h", `${bar.current?.offsetHeight ?? 58}px`);
+    set(); return () => { root.style.removeProperty("--tab-h"); };
+  }, [mobile]);
+
+  const pages = groups.flatMap((g) => g.items).slice(0, 4);
+  const barItems = pages.length > 1 ? [...pages.slice(1), pages[0]!] : pages;
+  const barBtn = "flex flex-1 flex-col items-center justify-center gap-1 pb-1.5 pt-2 text-[0.7rem] font-medium transition-colors";
+
+  const row = (it: Item) => {
+    const on = isOn(it);
+    return (
+      <L key={it.to} to={it.to} title={it.label} aria-current={on ? "page" : undefined} onClick={() => mobile && setOpen(false)}
+        className={`flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${wide ? "" : "justify-center px-0"} ${on ? "bg-ink text-cream" : "text-taupe hover:bg-ink/5 hover:text-ink"}`}>
+        <it.icon className="size-[19px] shrink-0" aria-hidden />{wide ? <span className="truncate">{it.label}</span> : <span className="sr-only">{it.label}</span>}
+      </L>
+    );
+  };
+
+  return (
+    <ReauthProvider>
+      <div className="flex min-h-dvh w-full bg-surface font-sans text-ink">
+        {overlay && <button type="button" aria-label="Close menu" className="fixed inset-0 z-[55] bg-black/30" onClick={() => setOpen(false)} />}
+        <div className={`relative shrink-0 transition-[width] duration-300 ${mobile ? "w-0 overflow-hidden" : open ? "w-[16.5rem]" : "w-[4.5rem]"}`}>
+          <aside aria-label="Dashboard menu" className={`${mobile && !open ? "hidden " : ""}flex flex-col border-r border-ink/10 bg-paper/95 backdrop-blur-xl transition-[width] duration-300 ${overlay ? "fixed inset-y-0 left-0 z-[60] w-[17rem] !bg-paper shadow-2xl" : "sticky top-0 h-dvh w-full"}`}>
+            {wide ? (
+              <div className="shrink-0 px-3 pb-1 pt-4">
+                <Link to="/dashboard" onClick={() => mobile && setOpen(false)} className="flex items-center gap-3 rounded-2xl bg-surface p-3" aria-label="Webbora Studio home">
+                  <Mark />
+                  <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-bold">{me.name}</span><span className="block truncate text-xs text-taupe">{me.roleName}</span></span>
+                </Link>
+              </div>
+            ) : (
+              <div className="flex h-16 shrink-0 items-center justify-center border-b border-ink/10"><Link to="/dashboard" aria-label="Webbora Studio home"><Mark /></Link></div>
+            )}
+            <nav aria-label="Dashboard" className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-2.5 pb-3 pt-3">
+              {groups.map((g) => (
+                <div key={g.title} className="space-y-1">
+                  {wide && <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-taupe">{g.title}</p>}
+                  {g.items.map(row)}
+                </div>
+              ))}
+            </nav>
+            <div className="shrink-0 space-y-1 p-2.5">
+              {pwa.canInstall && <button type="button" onClick={() => void installApp()} title="Install app" className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-taupe transition hover:bg-ink/5 hover:text-ink ${wide ? "" : "justify-center px-0"}`}><Download className="size-[19px] shrink-0" aria-hidden />{wide ? <span>Install app</span> : <span className="sr-only">Install app</span>}</button>}
+              <button type="button" onClick={() => void signOut()} title="Sign out" className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-taupe transition hover:bg-ink/5 hover:text-ink ${wide ? "" : "justify-center px-0"}`}><LogOut className="size-[19px] shrink-0" aria-hidden />{wide ? <span>Sign out</span> : <span className="sr-only">Sign out</span>}</button>
+              {mobile && <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink/[0.08] px-5 text-sm font-bold transition hover:bg-ink/15"><X className="size-[19px]" aria-hidden />Close menu</button>}
+              <button type="button" onClick={toggle} aria-expanded={open} aria-label={open ? "Collapse menu" : "Expand menu"} className={`${mobile ? "hidden " : ""}flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-taupe transition hover:bg-ink/5 hover:text-ink ${wide ? "" : "justify-center px-0"}`}>
+                {open ? <ChevronsLeft className="size-[19px] shrink-0" aria-hidden /> : <ChevronsRight className="size-[19px] shrink-0" aria-hidden />}{wide && <span>Collapse menu</span>}
+              </button>
+            </div>
+          </aside>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col" style={mobile ? { paddingBottom: "var(--tab-h, 0px)" } : undefined}>
+          <header className="sticky top-0 z-40 px-3 pb-2 pt-3 md:px-6 md:pt-4">
+            <div className="glass-nav flex w-full items-center gap-3 rounded-full px-4 py-2 md:px-5">
+              <div className="min-w-0 flex-1 leading-tight"><p className="truncate font-bold">Hello, {me.name.split(" ")[0]}</p><p className="truncate text-xs text-taupe">{section}</p></div>
+              {!pwa.standalone && <a href="/" className="hidden h-10 items-center gap-2 rounded-full bg-ink/[0.06] px-4 text-sm font-semibold md:inline-flex"><Globe className="size-4" aria-hidden />Company site</a>}
+              <Link to="/dashboard/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="relative grid size-10 shrink-0 place-items-center rounded-full bg-ink/[0.06]"><Bell className="size-[18px]" aria-hidden />{unread > 0 && <span className="absolute -right-1 -top-1 grid min-w-[1.15rem] place-items-center rounded-full bg-[#fbbf24] px-1 text-[0.6rem] font-extrabold leading-[1.1rem] text-black">{unread > 99 ? "99+" : unread}</span>}</Link>
+              <span className="hidden rounded-full bg-ink/[0.06] px-3 py-2 text-xs font-bold sm:inline">{me.roleName}</span>
+            </div>
+          </header>
+          <main id="main" className="mx-auto w-full max-w-[96rem] flex-1 px-4 pb-6 pt-4 md:px-8">{children}</main>
+          <footer className="px-4 pb-6 text-center text-xs text-taupe md:px-8">© {new Date().getFullYear()} Webbora Studio</footer>
+        </div>
+        {help && (
+          <div className="fixed inset-0 z-[80] grid place-items-center bg-ink/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Install Webbora Studio">
+            <div className="w-full max-w-sm space-y-4 rounded-2xl bg-paper p-6 shadow-2xl">
+              <h2 className="text-lg font-bold">Install Webbora Studio</h2>
+              <p className="text-sm text-taupe">{isIos() ? "Tap the Share button in Safari, then choose Add to Home Screen." : "Open your browser menu and choose Install app or Add to Home screen."} The app opens straight into the dashboard.</p>
+              <div className="flex justify-end"><Btn onClick={() => setHelp(false)}>Got it</Btn></div>
+            </div>
+          </div>
+        )}
+        {mobile && (
+          <nav ref={bar} aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-[45] flex items-center justify-around border-t border-white/10 bg-black px-1 pb-[env(safe-area-inset-bottom)]">
+            <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label="Open menu" className={`${barBtn} ${open ? "text-white" : "text-zinc-400"}`}><Menu className="size-[22px]" strokeWidth={1.8} aria-hidden />Menu</button>
+            {barItems.map((it) => { const on = isOn(it); return <L key={it.to} to={it.to} aria-current={on ? "page" : undefined} className={`${barBtn} ${on ? "text-white" : "text-zinc-400 hover:text-zinc-200"}`}><it.icon className="size-[22px]" strokeWidth={on ? 2.2 : 1.8} aria-hidden /><span className="max-w-full truncate px-1">{it.label}</span></L>; })}
+          </nav>
+        )}
+      </div>
+    </ReauthProvider>
+  );
+}

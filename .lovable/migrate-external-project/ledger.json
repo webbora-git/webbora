@@ -1,0 +1,9 @@
+[
+{"capability":"code (7 pages, components, styles, tests)","source":"archive lovable_8e94fc92","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"schema/records/auth","source":"none detected (static marketing site)","outcome":"n/a","status":"verified","next_action":null},
+{"capability":"secrets/env vars","source":"none detected","outcome":"n/a","status":"verified","next_action":null},
+{"capability":"picture files (23)","source":"source asset storage (11 unreachable)","outcome":"recreated as project files; Midnight News re-screenshotted from live site","status":"verified","next_action":"Hodii real screenshots from owner later"},
+{"capability":"contact (WhatsApp/mailto links, per-context inbox)","source":"src/lib/contact.ts","outcome":"preserve + route hello/support/info","status":"pending","next_action":"Owner supplies real WhatsApp number and emails (placeholders in source)"},
+{"capability":"public endpoints/webhooks/schedules","source":"none detected","outcome":"n/a","status":"verified","next_action":null},
+{"capability":"verification","source":"-","outcome":"tests pass, all 7 pages render with no broken pictures","status":"verified","next_action":null}
+]
