@@ -159,7 +159,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <span className="chip-dark"><span className="status-dot" />Taking new projects</span>
               <h2 className="mt-6 font-display text-[clamp(1.9rem,3.6vw,3rem)] font-semibold leading-tight">Got an idea?<br />Let's build it.</h2>
               <p className="footer-muted mt-4 max-w-sm">Tell us what you have in mind. We reply within minutes, and never later than 24 hours.</p>
-              <p className="footer-muted mt-3 text-[0.9rem]">Or email <a href={`mailto:${contact.emails[inboxForPath(pathname)]}`} className="foot-link inline"><Bold t={contact.emails[inboxForPath(pathname)]} /></a>{inboxForPath(pathname) === "hello" && <> · clients: <a href={`mailto:${contact.emails.support}`} className="foot-link inline"><Bold t={contact.emails.support} /></a></>}</p>
+              <p className="footer-muted mt-3 text-[0.9rem]">Or email <a href={`mailto:${contact.emails[inboxForPath(pathname)]}`} className="foot-link inline"><Bold t={contact.emails[inboxForPath(pathname)]} /></a>{inboxForPath(pathname) === "business" && <> · clients: <a href={`mailto:${contact.emails.support}`} className="foot-link inline"><Bold t={contact.emails.support} /></a></>}</p>
               <Link to="/contact" className="btn-dark mt-8" onMouseMove={magnet} onMouseLeave={unmagnet}>Start a project<ArrowRight className="btn-arrow h-4 w-4" /></Link>
             </div>
             <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">

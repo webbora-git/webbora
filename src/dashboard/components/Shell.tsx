@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Bell, CalendarClock, Receipt, ChevronsLeft, ChevronsRight, ClipboardList, Download, Globe, KeyRound, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Users, UsersRound, X } from "lucide-react";
+import { BarChart3, Bell, CalendarClock, FileSignature, Receipt, ChevronsLeft, ChevronsRight, ClipboardList, Download, Globe, KeyRound, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Users, UsersRound, Wrench, X } from "lucide-react";
 import { logout } from "../api/auth.functions";
 import { unreadCount } from "../api/renewals.functions";
 import type { Me } from "../server/session";
@@ -19,6 +19,8 @@ const GROUPS: Group[] = [
     { to: "/dashboard/clients", label: "Clients", icon: UsersRound, show: (c) => c.has("clients.view") },
     { to: "/dashboard/renewals", label: "Renewals", icon: CalendarClock, show: (c) => c.has("domains.view") || c.has("hosting.view") || c.has("reminders.view") },
     { to: "/dashboard/billing", label: "Billing", icon: Receipt, show: (c, r) => c.has("billing.view") || r === "client_owner" || r === "client_billing" },
+    { to: "/dashboard/contracts", label: "Contracts", icon: FileSignature, show: (c, r) => c.has("contracts.view") || r === "client_owner" },
+    { to: "/dashboard/maintenance", label: "Maintenance", icon: Wrench, show: (c, r) => c.has("maintenance.view") || r === "client_owner" || r === "client_billing" },
     { to: "/dashboard/notifications", label: "Notifications", icon: Bell, show: () => true },
   ] },
   { title: "Team", items: [
@@ -26,12 +28,13 @@ const GROUPS: Group[] = [
     { to: "/dashboard/roles", label: "Roles", icon: KeyRound, show: (c) => c.has("team.view") || c.has("roles.manage") },
   ] },
   { title: "System", items: [
+    { to: "/dashboard/reports", label: "Reports", icon: BarChart3, show: (c) => c.has("billing.report") },
     { to: "/dashboard/audit", label: "Audit log", icon: ClipboardList, show: (c) => c.has("audit.view") },
     { to: "/dashboard/settings", label: "Settings", icon: Settings, show: (c) => c.has("settings.manage") },
     { to: "/dashboard/security", label: "Security", icon: ShieldCheck, show: () => true },
   ] },
 ];
-const SECTION: Record<string, string> = { dashboard: "Overview", clients: "Clients", renewals: "Renewals", billing: "Billing", notifications: "Notifications", members: "Members", roles: "Roles", audit: "Audit log", settings: "Settings", security: "Security" };
+const SECTION: Record<string, string> = { dashboard: "Overview", clients: "Clients", renewals: "Renewals", billing: "Billing", contracts: "Contracts", maintenance: "Maintenance", reports: "Reports", notifications: "Notifications", members: "Members", roles: "Roles", audit: "Audit log", settings: "Settings", security: "Security" };
 const MOBILE = "(max-width: 899px)";
 
 const Mark = ({ size = "h-9 w-9" }: { size?: string }) => (

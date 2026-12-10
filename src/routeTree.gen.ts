@@ -21,9 +21,11 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardAuditRouteImport } from './routes/dashboard.audit'
 import { Route as DashboardLoginRouteImport } from './routes/dashboard.login'
+import { Route as DashboardMaintenanceRouteImport } from './routes/dashboard.maintenance'
 import { Route as DashboardMembersRouteImport } from './routes/dashboard.members'
 import { Route as DashboardNotificationsRouteImport } from './routes/dashboard.notifications'
 import { Route as DashboardRenewalsRouteImport } from './routes/dashboard.renewals'
+import { Route as DashboardReportsRouteImport } from './routes/dashboard.reports'
 import { Route as DashboardRolesRouteImport } from './routes/dashboard.roles'
 import { Route as DashboardSecurityRouteImport } from './routes/dashboard.security'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard.settings'
@@ -31,6 +33,8 @@ import { Route as DashboardBillingIndexRouteImport } from './routes/dashboard.bi
 import { Route as DashboardBillingIdRouteImport } from './routes/dashboard.billing.$id'
 import { Route as DashboardClientsIndexRouteImport } from './routes/dashboard.clients.index'
 import { Route as DashboardClientsIdRouteImport } from './routes/dashboard.clients.$id'
+import { Route as DashboardContractsIndexRouteImport } from './routes/dashboard.contracts.index'
+import { Route as DashboardContractsIdRouteImport } from './routes/dashboard.contracts.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -92,6 +96,11 @@ const DashboardLoginRoute = DashboardLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardMaintenanceRoute = DashboardMaintenanceRouteImport.update({
+  id: '/maintenance',
+  path: '/maintenance',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardMembersRoute = DashboardMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -105,6 +114,11 @@ const DashboardNotificationsRoute = DashboardNotificationsRouteImport.update({
 const DashboardRenewalsRoute = DashboardRenewalsRouteImport.update({
   id: '/renewals',
   path: '/renewals',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardReportsRoute = DashboardReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardRolesRoute = DashboardRolesRouteImport.update({
@@ -142,6 +156,16 @@ const DashboardClientsIdRoute = DashboardClientsIdRouteImport.update({
   path: '/clients/$id',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardContractsIndexRoute = DashboardContractsIndexRouteImport.update({
+  id: '/contracts/',
+  path: '/contracts/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardContractsIdRoute = DashboardContractsIdRouteImport.update({
+  id: '/contracts/$id',
+  path: '/contracts/$id',
+  getParentRoute: () => DashboardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -155,17 +179,21 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/dashboard/audit': typeof DashboardAuditRoute
   '/dashboard/login': typeof DashboardLoginRoute
+  '/dashboard/maintenance': typeof DashboardMaintenanceRoute
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/notifications': typeof DashboardNotificationsRoute
   '/dashboard/renewals': typeof DashboardRenewalsRoute
+  '/dashboard/reports': typeof DashboardReportsRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/security': typeof DashboardSecurityRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/billing/$id': typeof DashboardBillingIdRoute
   '/dashboard/clients/$id': typeof DashboardClientsIdRoute
+  '/dashboard/contracts/$id': typeof DashboardContractsIdRoute
   '/dashboard/billing/': typeof DashboardBillingIndexRoute
   '/dashboard/clients/': typeof DashboardClientsIndexRoute
+  '/dashboard/contracts/': typeof DashboardContractsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -178,17 +206,21 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/dashboard/audit': typeof DashboardAuditRoute
   '/dashboard/login': typeof DashboardLoginRoute
+  '/dashboard/maintenance': typeof DashboardMaintenanceRoute
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/notifications': typeof DashboardNotificationsRoute
   '/dashboard/renewals': typeof DashboardRenewalsRoute
+  '/dashboard/reports': typeof DashboardReportsRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/security': typeof DashboardSecurityRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/billing/$id': typeof DashboardBillingIdRoute
   '/dashboard/clients/$id': typeof DashboardClientsIdRoute
+  '/dashboard/contracts/$id': typeof DashboardContractsIdRoute
   '/dashboard/billing': typeof DashboardBillingIndexRoute
   '/dashboard/clients': typeof DashboardClientsIndexRoute
+  '/dashboard/contracts': typeof DashboardContractsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -203,17 +235,21 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/dashboard/audit': typeof DashboardAuditRoute
   '/dashboard/login': typeof DashboardLoginRoute
+  '/dashboard/maintenance': typeof DashboardMaintenanceRoute
   '/dashboard/members': typeof DashboardMembersRoute
   '/dashboard/notifications': typeof DashboardNotificationsRoute
   '/dashboard/renewals': typeof DashboardRenewalsRoute
+  '/dashboard/reports': typeof DashboardReportsRoute
   '/dashboard/roles': typeof DashboardRolesRoute
   '/dashboard/security': typeof DashboardSecurityRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/billing/$id': typeof DashboardBillingIdRoute
   '/dashboard/clients/$id': typeof DashboardClientsIdRoute
+  '/dashboard/contracts/$id': typeof DashboardContractsIdRoute
   '/dashboard/billing/': typeof DashboardBillingIndexRoute
   '/dashboard/clients/': typeof DashboardClientsIndexRoute
+  '/dashboard/contracts/': typeof DashboardContractsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -229,17 +265,21 @@ export interface FileRouteTypes {
     | '/terms'
     | '/dashboard/audit'
     | '/dashboard/login'
+    | '/dashboard/maintenance'
     | '/dashboard/members'
     | '/dashboard/notifications'
     | '/dashboard/renewals'
+    | '/dashboard/reports'
     | '/dashboard/roles'
     | '/dashboard/security'
     | '/dashboard/settings'
     | '/dashboard/'
     | '/dashboard/billing/$id'
     | '/dashboard/clients/$id'
+    | '/dashboard/contracts/$id'
     | '/dashboard/billing/'
     | '/dashboard/clients/'
+    | '/dashboard/contracts/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -252,17 +292,21 @@ export interface FileRouteTypes {
     | '/terms'
     | '/dashboard/audit'
     | '/dashboard/login'
+    | '/dashboard/maintenance'
     | '/dashboard/members'
     | '/dashboard/notifications'
     | '/dashboard/renewals'
+    | '/dashboard/reports'
     | '/dashboard/roles'
     | '/dashboard/security'
     | '/dashboard/settings'
     | '/dashboard'
     | '/dashboard/billing/$id'
     | '/dashboard/clients/$id'
+    | '/dashboard/contracts/$id'
     | '/dashboard/billing'
     | '/dashboard/clients'
+    | '/dashboard/contracts'
   id:
     | '__root__'
     | '/'
@@ -276,17 +320,21 @@ export interface FileRouteTypes {
     | '/terms'
     | '/dashboard/audit'
     | '/dashboard/login'
+    | '/dashboard/maintenance'
     | '/dashboard/members'
     | '/dashboard/notifications'
     | '/dashboard/renewals'
+    | '/dashboard/reports'
     | '/dashboard/roles'
     | '/dashboard/security'
     | '/dashboard/settings'
     | '/dashboard/'
     | '/dashboard/billing/$id'
     | '/dashboard/clients/$id'
+    | '/dashboard/contracts/$id'
     | '/dashboard/billing/'
     | '/dashboard/clients/'
+    | '/dashboard/contracts/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -387,6 +435,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardLoginRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/maintenance': {
+      id: '/dashboard/maintenance'
+      path: '/maintenance'
+      fullPath: '/dashboard/maintenance'
+      preLoaderRoute: typeof DashboardMaintenanceRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/members': {
       id: '/dashboard/members'
       path: '/members'
@@ -406,6 +461,13 @@ declare module '@tanstack/react-router' {
       path: '/renewals'
       fullPath: '/dashboard/renewals'
       preLoaderRoute: typeof DashboardRenewalsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/reports': {
+      id: '/dashboard/reports'
+      path: '/reports'
+      fullPath: '/dashboard/reports'
+      preLoaderRoute: typeof DashboardReportsRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/roles': {
@@ -457,39 +519,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardClientsIdRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/contracts/': {
+      id: '/dashboard/contracts/'
+      path: '/contracts'
+      fullPath: '/dashboard/contracts/'
+      preLoaderRoute: typeof DashboardContractsIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/contracts/$id': {
+      id: '/dashboard/contracts/$id'
+      path: '/contracts/$id'
+      fullPath: '/dashboard/contracts/$id'
+      preLoaderRoute: typeof DashboardContractsIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
 interface DashboardRouteChildren {
   DashboardAuditRoute: typeof DashboardAuditRoute
   DashboardLoginRoute: typeof DashboardLoginRoute
+  DashboardMaintenanceRoute: typeof DashboardMaintenanceRoute
   DashboardMembersRoute: typeof DashboardMembersRoute
   DashboardNotificationsRoute: typeof DashboardNotificationsRoute
   DashboardRenewalsRoute: typeof DashboardRenewalsRoute
+  DashboardReportsRoute: typeof DashboardReportsRoute
   DashboardRolesRoute: typeof DashboardRolesRoute
   DashboardSecurityRoute: typeof DashboardSecurityRoute
   DashboardSettingsRoute: typeof DashboardSettingsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardBillingIdRoute: typeof DashboardBillingIdRoute
   DashboardClientsIdRoute: typeof DashboardClientsIdRoute
+  DashboardContractsIdRoute: typeof DashboardContractsIdRoute
   DashboardBillingIndexRoute: typeof DashboardBillingIndexRoute
   DashboardClientsIndexRoute: typeof DashboardClientsIndexRoute
+  DashboardContractsIndexRoute: typeof DashboardContractsIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAuditRoute: DashboardAuditRoute,
   DashboardLoginRoute: DashboardLoginRoute,
+  DashboardMaintenanceRoute: DashboardMaintenanceRoute,
   DashboardMembersRoute: DashboardMembersRoute,
   DashboardNotificationsRoute: DashboardNotificationsRoute,
   DashboardRenewalsRoute: DashboardRenewalsRoute,
+  DashboardReportsRoute: DashboardReportsRoute,
   DashboardRolesRoute: DashboardRolesRoute,
   DashboardSecurityRoute: DashboardSecurityRoute,
   DashboardSettingsRoute: DashboardSettingsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardBillingIdRoute: DashboardBillingIdRoute,
   DashboardClientsIdRoute: DashboardClientsIdRoute,
+  DashboardContractsIdRoute: DashboardContractsIdRoute,
   DashboardBillingIndexRoute: DashboardBillingIndexRoute,
   DashboardClientsIndexRoute: DashboardClientsIndexRoute,
+  DashboardContractsIndexRoute: DashboardContractsIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

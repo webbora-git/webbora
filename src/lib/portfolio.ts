@@ -9,11 +9,19 @@ export type CaseStudy = {
   lead: string;
   detail: string;
   url: string | null;
+  /** Optional documentation page for the project; shown as a Documentation button. */
+  docsUrl?: string;
   tags: string[];
   img: SiteImage;
 };
 
 export const featured: CaseStudy[] = [
+  {
+    name: "Hodii", kind: "Real estate website", url: "https://hodii.co.ke", docsUrl: "https://www.hodii.co.ke/docs", img: featuredWork.hodii,
+    lead: "A real estate website for Kenya where people find houses to rent or buy, listed by verified agents with no fake listings.",
+    detail: "House hunting is one of the hardest parts of moving somewhere new, and almost everyone has been through it at least once. With Hodii we set out to solve not only the problems the client described to us, but also the ones we have faced ourselves while looking for a new place to call home. The platform brings together solutions to the biggest issues with online house hunting: fake listings, trust, scams, user experience and dated design. It covers everything needed for property discovery, including natural language search, property filters, circle-to-search maps, centre-point and distance filtering, agency and agent roles, management dashboards, lead tracking, embedded payments and analytics dashboards, along with many other modern features that make the experience far more efficient.",
+    tags: ["House listings", "Map search", "Verified agents"],
+  },
   {
     name: "Midnight News", kind: "News platform", url: "https://www.themidnightnews.com", img: featuredWork.midnight,
     lead: "Midnight News is a global news publication platform for readers who want the news without the clutter.",
@@ -25,12 +33,6 @@ export const featured: CaseStudy[] = [
     lead: "An online showroom for Elite Wood Furniture, a solid wood furniture showroom on Thika Road in Ruiru, with an inventory and analytics dashboard behind it.",
     detail: "Walk into the Elite Wood showroom and you see dining sets in mahogany and mvule, deep velvet sofas, carved coffee tables and full bedroom sets, all made by hand. They wanted customers to get that same feeling from their phones. We built an online showroom where people browse every piece by room, see the wood, fabric and sizes up close, ask a question or reserve a piece, and pay online. Behind it sits an inventory and analytics dashboard, so the team always knows what is on the floor, what is in the workshop and what is selling.",
     tags: ["E-commerce", "Inventory management", "Analytics dashboard"],
-  },
-  {
-    name: "Hodii", kind: "Real estate website", url: "https://hodii.co.ke", img: featuredWork.hodii,
-    lead: "A real estate website for Kenya where people find houses to rent or buy, listed by verified agents with no fake listings.",
-    detail: "House hunting is one of the hardest parts of moving somewhere new, and almost everyone has been through it at least once. With Hodii we set out to solve not only the problems the client described to us, but also the ones we have faced ourselves while looking for a new place to call home. The platform brings together solutions to the biggest issues with online house hunting: fake listings, trust, scams, user experience and dated design. It covers everything needed for property discovery, including natural language search, property filters, circle-to-search maps, centre-point and distance filtering, agency and agent roles, management dashboards, lead tracking, embedded payments and analytics dashboards, along with many other modern features that make the experience far more efficient.",
-    tags: ["House listings", "Map search", "Verified agents"],
   },
 ];
 

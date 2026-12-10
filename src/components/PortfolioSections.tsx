@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, BookOpen } from "lucide-react";
 import { paintings } from "@/lib/site-images";
 import { featured, more, displayDomain, type CaseStudy } from "@/lib/portfolio";
 import { PageHero, SplitBtn, useCardStack } from "@/components/site-ui";
@@ -42,6 +42,16 @@ function LiveLink({ url }: { url: string }) {
   );
 }
 
+/** A second button beside the live link, for projects that publish documentation. */
+function DocsLink({ url }: { url: string }) {
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="btn-split" data-tone="light">
+      <span>Documentation</span>
+      <span className="btn-split-box"><BookOpen className="h-4 w-4" /></span>
+    </a>
+  );
+}
+
 /* Featured client work: the same stacked cards as the products on the home page */
 function Featured() {
   const stackRef = useCardStack();
@@ -64,7 +74,7 @@ function Featured() {
                 <p className="prod-card-lead">{p.lead} <span className="day-muted">{p.detail}</span></p>
                 <div className="prod-card-foot">
                   {p.url && <p className="prod-card-meta"><span>Live at</span><a href={p.url} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">{displayDomain(p.url)}</a></p>}
-                  {p.url ? <LiveLink url={p.url} /> : <SplitBtn>Start a project</SplitBtn>}
+                  <div className="flex flex-wrap items-center gap-3">{p.url ? <LiveLink url={p.url} /> : <SplitBtn>Start a project</SplitBtn>}{p.docsUrl && <DocsLink url={p.docsUrl} />}</div>
                 </div>
               </div>
               <div className="prod-card-media">

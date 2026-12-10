@@ -4,6 +4,7 @@ import { listRenewals } from "@/dashboard/api/renewals.functions";
 import { BandChip, niceDate } from "@/dashboard/components/renewal-bits";
 import { addNote, assignableMembers, downloadFile, getClient, saveClient, saveContact, saveProject, saveSite, uploadFile } from "@/dashboard/api/clients.functions";
 import { Btn, Card, Chip, Field, Notice, inputCls, message, when } from "@/dashboard/components/ui";
+import { ACCESS_KINDS, archiveAccess, listAccess, saveAccess } from "@/dashboard/api/access.functions";
 import { ClientForm, statusTone } from "@/dashboard/components/client-form";
 
 export const Route = createFileRoute("/dashboard/clients/$id")({
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/dashboard/clients/$id")({
   component: ClientPage,
 });
 
-const TABS = ["Overview", "Contacts", "Projects and sites", "Renewals", "Notes", "Files", "Timeline"] as const;
+const TABS = ["Overview", "Contacts", "Projects and sites", "Renewals", "Access", "Notes", "Files", "Timeline"] as const;
 const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 function useAct() {
@@ -28,7 +29,7 @@ function ClientPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   const [editing, setEditing] = useState(false);
   const { err, act } = useAct();
-  const c = d.client;
+  const c = d.client, canAccess = !!Route.useRouteContext().me?.caps.includes("credentials.reference.view");
   return (
     <>
       <Link to="/dashboard/clients" className="mb-3 inline-block text-sm text-violet">← All clients</Link>
@@ -39,7 +40,7 @@ function ClientPage() {
       {err && <div className="mb-3"><Notice>{err}</Notice></div>}
       {editing && <Card className="mb-3"><ClientForm people={d.people} submitLabel="Save changes" initial={{ id: c.id, name: c.name, kind: c.kind, status: c.status, email: c.email, phone: c.phone, address: c.address, website: c.website, assignedTo: c.assignedTo }} onSave={async (v) => { await saveClient({ data: v }); setEditing(false); await act(async () => undefined); }} /></Card>}
       <div role="tablist" aria-label="Client sections" className="no-scrollbar mb-3 flex gap-1 overflow-x-auto">
-        {TABS.filter((t) => (d.canSeeSites || t !== "Projects and sites") && (d.canSeeRenewals || t !== "Renewals")).map((t) => <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={`shrink-0 rounded-full px-4 py-2 text-sm transition ${tab === t ? "bg-ink text-cream" : "bg-paper text-ink/70 ring-1 ring-ink/10"}`}>{t}</button>)}
+        {TABS.filter((t) => (d.canSeeSites || t !== "Projects and sites") && (d.canSeeRenewals || t !== "Renewals") && (canAccess || t !== "Access")).map((t) => <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={`shrink-0 rounded-full px-4 py-2 text-sm transition ${tab === t ? "bg-ink text-cream" : "bg-paper text-ink/70 ring-1 ring-ink/10"}`}>{t}</button>)}
       </div>
       {tab === "Overview" && (
         <div className="grid gap-3 md:grid-cols-2">
@@ -54,6 +55,7 @@ function ClientPage() {
       {tab === "Contacts" && <Contacts d={d} />}
       {tab === "Projects and sites" && <ProjectsSites d={d} />}
       {tab === "Renewals" && <ClientRenewals clientId={c.id} />}
+      {tab === "Access" && <Access clientId={c.id} />}
       {tab === "Notes" && <Notes d={d} />}
       {tab === "Files" && <Files d={d} />}
       {tab === "Timeline" && (
@@ -200,6 +202,48 @@ function ClientRenewals({ clientId }: { clientId: string }) {
       {err && <Notice>{err}</Notice>}
       {rows && rows.length === 0 && <p className="py-2 text-sm text-taupe">No domains or hosting tracked for this client yet.</p>}
       <ul className="divide-y divide-ink/5">{rows?.map((r) => <Row key={r.id}><span className="min-w-0 break-all"><b className="font-medium">{r.name}</b> <span className="text-taupe">{r.kindLabel}{r.provider ? ` · ${r.provider}` : ""} · {niceDate(r.expiresOn)}</span></span><BandChip band={r.band} days={r.days} /></Row>)}</ul>
+    </Card>
+  );
+}
+
+type AccessItem = Awaited<ReturnType<typeof listAccess>>["items"][number];
+const blank = { id: "", kind: "hosting" as keyof typeof ACCESS_KINDS, label: "", url: "", account: "", whereKept: "", holder: "", note: "" };
+
+/** A list of where each login lives and who holds it. Passwords and keys are never stored here. */
+function Access({ clientId }: { clientId: string }) {
+  const [data, setData] = useState<Awaited<ReturnType<typeof listAccess>> | null>(null), [err, setErr] = useState(""), [f, setF] = useState<typeof blank | null>(null), [showOld, setShowOld] = useState(false);
+  const load = () => listAccess({ data: { clientId } }).then(setData).catch((e) => setErr(message(e)));
+  useEffect(() => { void load(); }, [clientId]);
+  const run = async (fn: () => Promise<unknown>) => { setErr(""); try { await fn(); await load(); return true; } catch (e) { setErr(message(e)); return false; } };
+  const edit = (i: AccessItem) => setF({ id: i.id, kind: i.kind, label: i.label, url: i.url, account: i.account, whereKept: i.whereKept, holder: i.holder, note: i.note });
+  const items = (data?.items ?? []).filter((i) => showOld || !i.archived);
+  return (
+    <Card>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-medium">Access</h2>{data?.canEdit && <Btn onClick={() => setF(f ? null : { ...blank })}>{f ? "Close" : "Add access"}</Btn>}</div>
+      <p className="mb-3 text-sm text-taupe">Where each login is kept and who holds it. Never type a password or key here.</p>
+      {err && <div className="mb-3"><Notice>{err}</Notice></div>}
+      {f && (
+        <form className="mb-4 grid gap-3 rounded-xl bg-surface p-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(() => saveAccess({ data: { clientId, ...f, ...(f.id ? {} : { id: undefined }) } as never })).then((ok) => ok && setF(null)); }}>
+          <Field label="What it is for"><input className={inputCls} required value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="Hosting control panel" /></Field>
+          <Field label="Type"><select className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as typeof f.kind })}>{Object.entries(ACCESS_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+          <Field label="Sign-in address"><input className={inputCls} value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} /></Field>
+          <Field label="Account name or email"><input className={inputCls} value={f.account} onChange={(e) => setF({ ...f, account: e.target.value })} /></Field>
+          <Field label="Where the password is kept" hint="For example: team password manager, vault Clients."><input className={inputCls} required value={f.whereKept} onChange={(e) => setF({ ...f, whereKept: e.target.value })} /></Field>
+          <Field label="Who holds it"><input className={inputCls} value={f.holder} onChange={(e) => setF({ ...f, holder: e.target.value })} /></Field>
+          <div className="sm:col-span-2"><Field label="Note"><input className={inputCls} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field></div>
+          <div className="sm:col-span-2"><Btn type="submit">Save</Btn></div>
+        </form>
+      )}
+      {data && items.length === 0 && <p className="py-2 text-sm text-taupe">Nothing recorded yet.</p>}
+      <ul className="divide-y divide-ink/5">
+        {items.map((i) => (
+          <Row key={i.id}>
+            <span className="min-w-0 break-words"><b className="font-medium">{i.label}</b> <span className="text-taupe">{i.kindLabel}{i.archived ? " · archived" : ""}</span><br /><span className="text-taupe">{i.account && `${i.account} · `}Password kept in: {i.whereKept}{i.holder && ` · held by ${i.holder}`}</span>{i.url && <><br /><a href={/^https?:\/\//i.test(i.url) ? i.url : `https://${i.url}`} target="_blank" rel="noreferrer" className="break-all text-violet">{i.url}</a></>}{i.note && <><br /><span className="text-taupe">{i.note}</span></>}</span>
+            {data?.canEdit && <span className="flex gap-2"><Btn tone="light" onClick={() => edit(i)}>Edit</Btn><Btn tone="light" onClick={() => void run(() => archiveAccess({ data: { id: i.id, archived: !i.archived } }))}>{i.archived ? "Restore" : "Archive"}</Btn></span>}
+          </Row>
+        ))}
+      </ul>
+      {data?.items.some((i) => i.archived) && <div className="mt-3"><Btn tone="light" onClick={() => setShowOld(!showOld)}>{showOld ? "Hide archived" : "Show archived"}</Btn></div>}
     </Card>
   );
 }

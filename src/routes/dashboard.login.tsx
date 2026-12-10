@@ -4,11 +4,15 @@ import { login, setupOwner } from "@/dashboard/api/auth.functions";
 import { Btn, Card, Field, Notice, inputCls, message } from "@/dashboard/components/ui";
 
 export const Route = createFileRoute("/dashboard/login")({
-  staticData: { sitemap: false }, component: Login });
+  staticData: { sitemap: false },
+  validateSearch: (s: Record<string, unknown>): { redirect?: string | undefined } => ({ redirect: typeof s["redirect"] === "string" ? s["redirect"] : undefined }),
+  component: Login });
+/** Only paths inside the dashboard are followed, so a sign-in link cannot send someone to another site. */
+const safeRedirect = (r?: string) => (r && /^\/dashboard\/[A-Za-z0-9/_-]*$/.test(r) && !r.includes("//") ? r : "/dashboard");
 
 function Login() {
   const { needsSetup } = Route.useRouteContext();
-  const nav = useNavigate();
+  const nav = useNavigate(), { redirect: back } = Route.useSearch();
   const [f, set] = useState({ name: "", email: "", password: "", code: "" });
   const [needCode, setNeedCode] = useState(false), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const submit = async () => {
@@ -19,7 +23,7 @@ function Login() {
         const r = await login({ data: { email: f.email, password: f.password, ...(f.code ? { code: f.code } : {}) } });
         if ("needCode" in r) { setNeedCode(true); setBusy(false); return; }
       }
-      await nav({ to: "/dashboard" });
+      await nav({ to: safeRedirect(back) });
     } catch (e) { setErr(message(e)); } finally { setBusy(false); }
   };
   return (

@@ -104,7 +104,7 @@ function Hero() {
               <div><p className="text-[1.15rem] font-medium tracking-tight">WhatsApp</p><p className="text-[0.9rem] opacity-65">Message us directly on WhatsApp.</p></div>
             </a>
             {([
-              ["hello", "New project", "Quotes and new work."],
+              ["business", "New project", "Quotes and new work."],
               ["support", "Support", "Already a client? Help with your site."],
               ["info", "Info", "General, billing and privacy questions."],
             ] as const).map(([k, title, d]) => (

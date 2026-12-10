@@ -21,7 +21,7 @@ export const Route = createFileRoute("/dashboard")({
     const info = await sessionInfo();
     const path = location.pathname.replace(/\/$/, "");
     const onLogin = path === "/dashboard/login";
-    if (!info.me) { if (!onLogin) throw redirect({ to: "/dashboard/login" }); return { me: null, needsSetup: info.needsSetup }; }
+    if (!info.me) { if (!onLogin) throw redirect({ to: "/dashboard/login", search: { redirect: location.pathname.startsWith("/dashboard/") && !onLogin ? location.pathname : undefined } }); return { me: null, needsSetup: info.needsSetup }; }
     if (onLogin) throw redirect({ to: "/dashboard" });
     if ((info.me.needs2fa || info.me.mustChangePassword) && path !== "/dashboard/security") throw redirect({ to: "/dashboard/security" });
     return { me: info.me, needsSetup: false };
