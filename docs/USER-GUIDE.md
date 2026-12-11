@@ -81,7 +81,7 @@ The record is the home of everything about one client. The Overview tab shows th
 Domains, hosting and other yearly items each have an expiry date. Renewals lists what has expired, what is due in 7 days and what is due in 30 days, soonest first, so nothing lapses by accident.
 
 1. Choose Add renewal and pick the client, the item and the date.
-2. When it is paid, choose Mark renewed and the next date is set.
+2. When it has been renewed, choose Mark renewed.
 3. Archive a renewal you no longer need to track.
 
 > Reminders appear in Notifications as the date gets close.
@@ -94,7 +94,7 @@ Domains, hosting and other yearly items each have an expiry date. Renewals lists
 Create an invoice for a client, issue it, and record each payment as it arrives. The page shows what is outstanding, what is overdue and what was collected this month.
 
 1. Choose New invoice, pick the client and type the lines and amounts in KES.
-2. Save it as a draft, then choose Issue invoice when it is ready. An issued invoice cannot be edited.
+2. Save it as a draft, then choose Issue invoice when it is ready. An issued invoice stays on record.
 3. Record each payment against the invoice. Part payments are fine; the balance updates.
 
 ![The billing page with outstanding, overdue and collected totals above the invoice list.](../public/docs/screenshots/desktop-06-billing.png)
@@ -146,6 +146,7 @@ Messages is the in-house chat. Company users get a Notice board that the whole t
 3. Choose Client desks to answer clients. Replies appear in the client's dashboard.
 
 > Clients cannot see the Notice board or the team list. They see a Support page with three desks: Support, Business and Finance. Every message also reaches the owner and administrators.
+> The chat on the company site saves what visitors send, with their name and phone or email, under Website enquiries on the Messages page. The right desk is notified. Visitors have no sign-in, so you reply on the number or email they left (a WhatsApp button is provided) and mark the enquiry done.
 > The owner and administrators decide who answers what. On a member's card, choose Client messages to pick the desks they cover and whether they receive messages from all clients or only from clients you pick. Messages from picked clients go only to that person, not to the shared pool. Leave it alone and each role covers its usual desks and sees every client.
 
 ![The Messages page with Notice board, Team and Client desks tabs.](../public/docs/screenshots/desktop-11-messages.png)
@@ -218,6 +219,6 @@ A client signs in at the same address and sees only their own records: their inv
 <a id="delete"></a>
 ## Deleting safely
 
-Records are kept for good. The only things that can be removed are a client, a contract and a draft invoice, and only by the owner or an administrator, in three steps: ask to delete, type the name exactly, then confirm with your password. The deletion is written to the audit log.
+Records are kept for good. The only things that can be removed are a client, a contract and a draft invoice, and only by people who have been given that permission, in three steps: ask to delete, type the name exactly, then confirm with your password. The deletion is written to the audit log.
 
 > Issued invoices and payments cannot be deleted.

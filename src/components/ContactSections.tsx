@@ -4,6 +4,7 @@ import { Clock, Globe, Headphones, Mail, Send } from "lucide-react";
 import { paintings } from "@/lib/site-images";
 import { contact, emailLink, inboxForMessage, whatsappLink } from "@/lib/contact";
 import { PageArt, WhatsAppIcon } from "@/components/site-ui";
+import { submitEnquiry } from "@/dashboard/api/messages.functions";
 
 type Msg = { from: "us" | "you"; text: string };
 
@@ -30,6 +31,7 @@ function Chat({ initial }: { initial?: string | undefined }) {
   const [name, setName] = useState("");
   const [typing, setTyping] = useState(false);
   const [ready, setReady] = useState(!!initial);
+  const [contactInfo, setContactInfo] = useState(""), [trap, setTrap] = useState(""), [state, setState] = useState<"idle" | "sending" | "sent">("idle"), [err, setErr] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -57,6 +59,15 @@ function Chat({ initial }: { initial?: string | undefined }) {
   const inbox = inboxForMessage(yours);
   const subject = inbox === "support" ? "Support request" : inbox === "info" ? "General question" : "New project enquiry";
 
+  const submit = async () => {
+    setErr(""); setState("sending");
+    const desk = inbox === "support" ? "support" : /\b(invoice|billing|payment)\b/i.test(yours) ? "finance" : "business";
+    try {
+      await submitEnquiry({ data: { name, contact: contactInfo, message: yours, desk, path: typeof location === "undefined" ? "/contact" : (document.referrer ? new URL(document.referrer).pathname : "/contact"), website: trap } });
+      setState("sent"); setMsgs((m) => [...m, { from: "us", text: `Thank you${name.trim() ? `, ${name.trim()}` : ""}. Your message is with the team and we will reply on ${contactInfo.trim()} within minutes, and never later than 24 hours.` }]);
+    } catch (e) { setState("idle"); setErr(e instanceof Error ? e.message : "Could not send. Try WhatsApp instead."); }
+  };
+
   return (
     <div id="chat" className="chat-panel">
       <div className="chat-head">
@@ -72,6 +83,14 @@ function Chat({ initial }: { initial?: string | undefined }) {
         {!started && (
           <div className="mt-2 flex flex-wrap gap-2">
             {topics.map((t) => <button key={t} type="button" className="topic-chip" onClick={() => send(t)}>{t}</button>)}
+          </div>
+        )}
+        {ready && state !== "sent" && (
+          <div className="fade-swap mt-2 w-full space-y-2">
+            <input className="chat-input" type="text" inputMode="email" value={contactInfo} onChange={(e) => setContactInfo(e.target.value)} placeholder="Your phone number or email" aria-label="Your phone number or email" autoComplete="tel" maxLength={120} />
+            <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
+            {err && <p role="alert" className="text-[0.85rem] text-red-600">{err}</p>}
+            <button type="button" className="handoff" data-kind="send" disabled={state === "sending"} onClick={() => void submit()}><Send className="h-4 w-4" />{state === "sending" ? "Sending…" : "Send to the team"}</button>
           </div>
         )}
         {ready && (

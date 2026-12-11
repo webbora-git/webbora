@@ -61,6 +61,7 @@ Database name `studio` by default. Collections, all created on demand with index
 | `maintenance` | Work and incident log, with a client-visible flag |
 | `access_refs` | References to where credentials are kept (never the secrets) |
 | `chat_threads`, `chat_messages`, `chat_reads` | In-dashboard messaging |
+| `enquiries` | Messages sent from the public site chat |
 | `notifications` | In-app notifications with a de-duplication `key` |
 | `audit` | Append-only record of sensitive actions |
 | `delete_requests` | The three-step delete flow |
@@ -117,6 +118,10 @@ Code: `lib/messages.ts` (pure rules, unit tested), `api/messages.functions.ts`, 
 - **Who answers**: each role has default desks (`DEFAULT_CHANNELS`). Owner and administrators (`messages.route`) see every client thread. `handlersFor()` picks everyone else: if someone has been given this client by name and covers the desk, only they receive it; otherwise everyone covering the desk who is not limited to named clients does. The setting is `members.routing = { channels, clients }`; `null` means the role default, `clients: null` means all clients. It can be set when creating a member (Members page) or later with "Client messages" on the member card, and each change is audited as `messages.routing`.
 - **Privacy**: clients never see the board or team; a direct message is readable only by its two people (administrators see their own conversations, not other people's).
 - **Behaviour**: messages are 1 to 2000 characters, 20 per minute per person, text only (links, no files). Unread state is `chat_reads`. A notification is created per recipient with one unread alert per conversation. The page refreshes every 20 seconds and the menu badge every 30 seconds.
+
+### Website enquiries
+
+The chat on `/contact` posts to `submitEnquiry` (public, no sign-in) in `messages.functions.ts`. It needs a phone number or email, rejects anything with the hidden `website` field filled in, and allows 5 enquiries per visitor per hour (hashed IP and user agent). Enquiries go to the `enquiries` collection with a desk (support, business or finance, guessed from the wording). The desk's handlers and the owner and administrators get a notification and see it under Messages, Website enquiries (`listEnquiries`, `setEnquiryStatus`). New enquiries count in the menu badge. WhatsApp and email buttons remain as alternatives.
 
 ## 8. Contracts
 

@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { db } from "../server/db";
 import { audit } from "../server/audit";
+import { getRequestHeader } from "@tanstack/react-start/server";
+import { sha256 } from "../server/security";
 import { clientIp, customRoles, newId, requireMember, who, type MemberDoc } from "../server/session";
 import type { ClientDoc } from "../server/records";
 import type { NotificationDoc } from "../server/reminders";
@@ -106,7 +108,12 @@ export const chatUnread = createServerFn({ method: "GET" }).handler(async () => 
     for (const t of await col.find({ kind: "client" }).limit(400).toArray()) if (t.clientId && t.channel && (cur.caps.has("messages.route") || (cur.caps.has("messages.clients") && handlersFor(s.handlers, t.clientId, t.channel).includes(me)))) ts.push(t);
   }
   const unread = await unreadMap(me, ts);
-  return { count: ts.filter(unread).length };
+  let extra = 0;
+  if (!isClientRole(cur.me.role) && (cur.caps.has("messages.route") || cur.caps.has("messages.clients"))) {
+    const s = await staff();
+    extra = (await d.collection<EnquiryDoc>("enquiries").find({ status: "new" }).limit(300).toArray()).filter((r) => cur.caps.has("messages.route") || handlersFor(s.handlers, "", r.desk).includes(me)).length;
+  }
+  return { count: ts.filter(unread).length + extra };
 });
 
 export const chatMessages = createServerFn({ method: "GET" }).inputValidator(z.object({ key: z.string().min(1).max(120) })).handler(async ({ data }) => {
@@ -168,3 +175,48 @@ export const setRouting = createServerFn({ method: "POST" }).inputValidator(z.ob
   return { ok: true as const };
 });
 
+
+
+/* ---------- Website enquiries: the public chat on the marketing site saves here ---------- */
+type EnquiryDoc = { _id: string; at: Date; name: string; contact: string; message: string; desk: Channel; path: string; ipHash: string; status: "new" | "done"; doneBy: string | null; doneAt: Date | null };
+const seesEnquiry = (cur: Cur) => cur.caps.has("messages.route") || cur.caps.has("messages.clients");
+
+/** Public. A visitor sends their chat to the team. No sign-in, so it is limited and checked. */
+export const submitEnquiry = createServerFn({ method: "POST" }).inputValidator(z.object({
+  name: z.string().trim().max(80).default(""), contact: z.string().trim().min(5, "Add a phone number or email so we can reply.").max(120),
+  message: z.string().trim().min(2, "Write a message first.").max(2000), desk: z.enum(["support", "business", "finance"]).default("business"),
+  path: z.string().max(200).default("/contact"), website: z.string().max(200).optional(),
+})).handler(async ({ data }) => {
+  if (data.website) return { ok: true as const }; // hidden field filled in: a bot. Pretend it worked.
+  if (!/^[+\d][\d\s().-]{6,}$/.test(data.contact) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contact)) throw new Error("Enter a valid phone number or email so we can reply.");
+  const d = await db(), col = d.collection<EnquiryDoc>("enquiries"), now = new Date();
+  await col.createIndex({ at: -1 }); await col.createIndex({ ipHash: 1, at: -1 });
+  const ipHash = sha256(`enq|${clientIp()}|${getRequestHeader("user-agent") ?? ""}`).slice(0, 24);
+  if ((await col.countDocuments({ ipHash, at: { $gt: new Date(now.getTime() - 3600_000) } })) >= 5) throw new Error("You have sent several messages already. Please wait a while or use WhatsApp.");
+  const id = newId();
+  await col.insertOne({ _id: id, at: now, name: data.name, contact: data.contact, message: data.message, desk: data.desk, path: data.path, ipHash, status: "new", doneBy: null, doneAt: null });
+  const s = await staff();
+  const to = [...new Set([...handlersFor(s.handlers, "", data.desk), ...s.admins])];
+  await notify(to, `Website enquiry (${CHANNELS[data.desk]})`, `${data.name || "A visitor"}: ${data.message}`, "/dashboard/messages?c=enquiries", `enq|${data.desk}`);
+  return { ok: true as const };
+});
+
+export const listEnquiries = createServerFn({ method: "GET" }).handler(async () => {
+  const cur = await requireMember();
+  if (isClientRole(cur.me.role) || !seesEnquiry(cur)) throw new Error("You do not have permission to do this.");
+  const d = await db(), s = await staff();
+  const rows = await d.collection<EnquiryDoc>("enquiries").find({}).sort({ at: -1 }).limit(300).toArray();
+  const mine = rows.filter((r) => cur.caps.has("messages.route") || handlersFor(s.handlers, "", r.desk).includes(cur.me.id));
+  return mine.map((r) => ({ id: r._id, at: r.at.toISOString(), name: r.name, contact: r.contact, message: r.message, desk: CHANNELS[r.desk], path: r.path, status: r.status, doneBy: r.doneBy }));
+});
+
+export const setEnquiryStatus = createServerFn({ method: "POST" }).inputValidator(z.object({ id: z.string().max(60), status: z.enum(["new", "done"]) })).handler(async ({ data }) => {
+  const cur = await requireMember();
+  if (isClientRole(cur.me.role) || !seesEnquiry(cur)) throw new Error("You do not have permission to do this.");
+  const col = (await db()).collection<EnquiryDoc>("enquiries"), e = await col.findOne({ _id: data.id });
+  if (!e) throw new Error("Enquiry not found.");
+  const s = await staff();
+  if (!cur.caps.has("messages.route") && !handlersFor(s.handlers, "", e.desk).includes(cur.me.id)) throw new Error("Conversation not found.");
+  await col.updateOne({ _id: e._id }, { $set: data.status === "done" ? { status: "done", doneBy: cur.me.name, doneAt: new Date() } : { status: "new", doneBy: null, doneAt: null } });
+  return { ok: true as const };
+});
