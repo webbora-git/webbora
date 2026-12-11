@@ -4,6 +4,7 @@ import { ContactSections } from "@/components/ContactSections";
 
 export const Route = createFileRoute("/contact")({
   staticData: { sitemap: true },
+  validateSearch: (s: Record<string, unknown>): { msg?: string | undefined } => ({ msg: typeof s["msg"] === "string" && s["msg"].trim() ? s["msg"].slice(0, 400) : undefined }),
   head: () => ({
     meta: [
       { title: "Contact us | Webbora" },

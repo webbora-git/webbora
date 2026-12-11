@@ -1,4 +1,4 @@
-/* Webbora Studio service worker. It only makes the dashboard installable and quick to reopen, and shows a friendly page with no
+/* Webbora service worker. It only makes the dashboard installable and quick to reopen, and shows a friendly page with no
  * network. It never stores pages, client data or server answers, so nobody can be shown someone else's records or stale data.
  * It only controls /dashboard. Bump VERSION to drop old caches. */
 const VERSION = "v1";

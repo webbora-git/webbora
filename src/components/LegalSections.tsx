@@ -1,3 +1,4 @@
+import { ChatLink } from "@/components/site-ui";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { contact } from "@/lib/contact";
@@ -35,7 +36,7 @@ function LegalPage({ title, lede, updated, wash, blocks }: { title: string; lede
           ))}
           <div className="reveal footer-panel legal-glass rounded-2xl p-6 text-center sm:p-8">
             <p className="footer-muted text-[0.95rem]">For questions about this document, please contact us.</p>
-            <Link to="/contact" className="btn-dark btn-compact mt-5">Contact us<ArrowRight className="btn-arrow h-4 w-4" /></Link>
+            <ChatLink label="Contact us" className="btn-dark btn-compact mt-5">Contact us<ArrowRight className="btn-arrow h-4 w-4" /></ChatLink>
           </div>
         </div>
       </section>
@@ -58,7 +59,7 @@ export function TermsSections() {
           "Where a signed quotation or service agreement contains terms that differ from these, the signed document prevails for that project.",
         ] },
         { h: "Services", p: [
-          "We design and develop websites, web applications, management systems, online shops and related digital solutions. The scope, deliverables, fees and timelines for each engagement are set out in a written quotation accepted by the Client before work begins.",
+          "We design and develop websites, web applications, integrated business management systems, online shops and related digital solutions. The scope, deliverables, fees and timelines for each engagement are set out in a written quotation accepted by the Client before work begins.",
           "Any work outside the agreed scope is treated as a change request. We will confirm the effect on cost and delivery dates in writing, and proceed only after the Client approves.",
         ] },
         { h: "Fees and payment", p: [

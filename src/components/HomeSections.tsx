@@ -19,7 +19,7 @@ const principles = [
 const solutions = [
   { k: "Websites", h: "Websites", n: "any business that wants customers to find it online", lead: "Most customers look you up on their phone before they call you or walk into your shop. If you don't have a website, or yours is old and hard to read on a phone, a lot of them will just go to someone else.", d: "We build you a website that shows clearly what you sell, what it costs and how to reach you. Customers can find you, trust you and message you on WhatsApp straight away, even at 10pm when you're asleep.", img: products.websites, tags: ["Landing pages", "Business sites", "Online shops"] },
   { k: "Web apps", h: "Web apps", n: "businesses that take bookings, orders or payments from customers", lead: "Ready-made software is built for everybody, so it never quite fits your business. You end up changing the way you work to suit the tool, or you keep doing half of it by hand.", d: "We build a web app around the way you already work. Your customers can log in, book, pay and follow their orders from their phones, and you can see everything that's happening in one place.", img: products.webapps, tags: ["Portals", "Booking", "Payments"] },
-  { k: "Systems", h: "Management systems", n: "shops, schools, clinics and companies with stock, staff or fees to keep track of", lead: "The problem is that you have sales in one notebook, stock in a spreadsheet, orders coming in on WhatsApp and accounts in Excel, and none of them talk to each other. You spend hours chasing numbers and you still can't be sure which ones are right.", d: "We build you one management system that keeps your stock, sales, staff, customers and payments together, M-Pesa included. You can see how the business is doing without having to call three different people.", img: products.systems, tags: ["Stock control", "Customers", "M-Pesa"] },
+  { k: "IBMS", h: "Integrated business management systems", n: "shops, schools, clinics and companies with stock, staff or fees to keep track of", lead: "The problem is that you have sales in one notebook, stock in a spreadsheet, orders coming in on WhatsApp and accounts in Excel, and none of them talk to each other. You spend hours chasing numbers and you still can't be sure which ones are right.", d: "We build you one management system that keeps your stock, sales, staff, customers and payments together, M-Pesa included. You can see how the business is doing without having to call three different people.", img: products.systems, tags: ["Stock control", "Customers", "M-Pesa"] },
   { k: "Automation", h: "Dashboards and automation", n: "teams that lose hours every week to reports and follow-ups", lead: "Someone on your team spends hours every Monday copying numbers from different places into the same weekly report, and by the time you read it, it's already out of date.", d: "We set it up so the report builds itself and lands on your phone. We can also send your customers reminders and follow-ups for you, so your team can spend that time on real work.", img: products.ai, tags: ["Reports", "Automation", "Integrations"] },
 ];
 
@@ -40,7 +40,7 @@ const stats = [
 
 
 const faqs = [
-  { q: "How long does a project take?", a: "A starter website of up to 5 pages takes 1 to 2 weeks. A business website of up to 10 pages takes 3 to 5 weeks. Web apps and management systems usually take 6 to 12 weeks, depending on what you need." },
+  { q: "How long does a project take?", a: "A starter website of up to 5 pages takes 1 to 2 weeks. A business website of up to 10 pages takes 3 to 5 weeks. Web apps and integrated business management systems usually take 6 to 12 weeks, depending on what you need." },
   { q: "Do I own the code and design?", a: "Yes. Once you've paid in full, all of it is yours." },
   { q: "Can you work with my existing system?", a: "Yes. We can connect to the tools, databases and payment services you already use, or help you move off the old ones." },
   { q: "What happens after launch?", a: "You can sign up for a monthly support plan. It covers hosting, security updates, backups and any new features you want to add." },
@@ -104,7 +104,7 @@ function Solutions() {
                 <p className="prod-card-lead">{x.lead} <span className="day-muted">{x.d}</span></p>
                 <div className="prod-card-foot">
                   <p className="prod-card-meta"><span>Best for</span>{x.n}</p>
-                  <SplitBtn>Start a project</SplitBtn>
+                  <SplitBtn about={x.h}>Start a project</SplitBtn>
                 </div>
               </div>
               <div className="prod-card-media">
@@ -232,7 +232,7 @@ function Pricing() {
               <ul className="plan-list mt-8 flex-1">
                 {p.f.map((f) => <li key={f} data-key={"key" in p && p.key === f}>{f}<Check className="h-4 w-4 opacity-50" /></li>)}
               </ul>
-              <div className="mt-10"><SplitBtn>Get started</SplitBtn></div>
+              <div className="mt-10"><SplitBtn about={`${p.t} plan, ${p.pre ? `${p.pre} ` : ""}${p.p}`}>Get started</SplitBtn></div>
             </div>
           ))}
         </div>

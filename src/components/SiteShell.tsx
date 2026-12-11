@@ -1,19 +1,11 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { ArrowRight, ArrowUp, ChevronRight, X } from "lucide-react";
+import { ArrowRight, ArrowUp, ChevronRight, Mail, X } from "lucide-react";
 import { ContactDock } from "@/components/ContactDock";
-import { contact, inboxForPath } from "@/lib/contact";
-import { SiteButton, type SiteTo } from "@/components/site-ui";
+import { trackView } from "@/dashboard/api/analytics.functions";
+import { contact, contextMessage, inboxForPath, whatsappLink } from "@/lib/contact";
+import { SiteButton, WhatsAppIcon, type SiteTo } from "@/components/site-ui";
 
-const XIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-current"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" /></svg>
-);
-const DiscordIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[1.2rem] w-[1.2rem] fill-current"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.1 14.1 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.331c-1.182 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z" /></svg>
-);
-const TelegramIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[1.125rem] w-[1.125rem] fill-current"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" /></svg>
-);
 
 const LogoMark = () => (
   <svg viewBox="0 0 32 32" aria-hidden="true" className="logo-mark h-8 w-8 shrink-0">
@@ -22,11 +14,6 @@ const LogoMark = () => (
   </svg>
 );
 
-const socials = [
-  { label: "X", icon: <XIcon /> },
-  { label: "Discord", icon: <DiscordIcon /> },
-  { label: "Telegram", icon: <TelegramIcon /> },
-];
 
 export function trackGlow(e: MouseEvent<HTMLElement>) {
   const r = e.currentTarget.getBoundingClientRect();
@@ -55,7 +42,7 @@ const navItems: NavItem[] = [
 const products = (l: string): NavItem => ({ l, to: "/", hash: "products" });
 const footCols: { h: string; l: NavItem[] }[] = [
   { h: "Company", l: [{ l: "Who we are", to: "/about" }, { l: "How we work", to: "/how-we-work" }, { l: "Portfolio", to: "/portfolio" }, { l: "Pricing", to: "/", hash: "pricing" }, { l: "Contact us", to: "/contact" }] },
-  { h: "Services", l: ["Landing pages", "Websites", "Web apps", "Management systems", "Online shops", "Automation"].map(products) },
+  { h: "Services", l: ["Landing pages", "Websites", "Web apps", "Integrated business management systems", "Online shops", "Automation"].map(products) },
   { h: "Resources", l: [{ l: "Case studies", to: "/portfolio" }, { l: "Chat with us", to: "/contact", hash: "chat" }, { l: "Privacy", to: "/privacy" }, { l: "Terms", to: "/terms" }] },
 ];
 function NavLink({ n, className, onClick, children }: { n: NavItem; className: string; onClick?: () => void; children: ReactNode }) {
@@ -66,6 +53,14 @@ export const Bold = ({ t }: { t: string }) => (<span className="hover-bold" data
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Counts each page view: no cookies, no personal data. Skipped when the visitor has asked not to be tracked.
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && (navigator.doNotTrack === "1" || (window as { doNotTrack?: string }).doNotTrack === "1")) return;
+    const ref = firstView.current ? document.referrer : "";
+    firstView.current = false;
+    void trackView({ data: { path: pathname, ref } }).catch(() => undefined);
+  }, [pathname]);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -144,7 +139,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="mt-2 flex items-center justify-end gap-3 border-t border-foreground/10 px-1 pt-3">
-            <Link to="/contact" className="btn-dark btn-compact" onClick={() => setMenuOpen(false)}>Contact us</Link>
+            <Link to="/contact" search={{ msg: contextMessage(pathname, "Contact us") }} className="btn-dark btn-compact" onClick={() => setMenuOpen(false)}>Contact us</Link>
           </div>
         </div>
       </div>
@@ -160,7 +155,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <h2 className="mt-6 font-display text-[clamp(1.9rem,3.6vw,3rem)] font-semibold leading-tight">Got an idea?<br />Let's build it.</h2>
               <p className="footer-muted mt-4 max-w-sm">Tell us what you have in mind. We reply within minutes, and never later than 24 hours.</p>
               <p className="footer-muted mt-3 text-[0.9rem]">Or email <a href={`mailto:${contact.emails[inboxForPath(pathname)]}`} className="foot-link inline"><Bold t={contact.emails[inboxForPath(pathname)]} /></a>{inboxForPath(pathname) === "business" && <> · clients: <a href={`mailto:${contact.emails.support}`} className="foot-link inline"><Bold t={contact.emails.support} /></a></>}</p>
-              <Link to="/contact" className="btn-dark mt-8" onMouseMove={magnet} onMouseLeave={unmagnet}>Start a project<ArrowRight className="btn-arrow h-4 w-4" /></Link>
+              <Link to="/contact" search={{ msg: contextMessage(pathname, "Start a project") }} className="btn-dark mt-8" onMouseMove={magnet} onMouseLeave={unmagnet}>Start a project<ArrowRight className="btn-arrow h-4 w-4" /></Link>
             </div>
             <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
               {footCols.map((c) => (
@@ -176,7 +171,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <div className="relative mt-14 flex flex-wrap items-center justify-between gap-4 text-[0.85rem]">
             <span className="footer-muted">© {new Date().getFullYear()} Webbora. All rights reserved.</span>
             <div className="flex items-center gap-1">
-              {socials.map((s) => (<a key={s.label} href="#" aria-label={s.label} className="social">{s.icon}</a>))}
+              <a href={whatsappLink(contextMessage(pathname, "Start a project"))} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" className="social"><WhatsAppIcon className="h-4 w-4" /></a>
+              <a href={`mailto:${contact.emails[inboxForPath(pathname)]}`} aria-label={`Email ${contact.emails[inboxForPath(pathname)]}`} className="social"><Mail className="h-4 w-4" /></a>
+              {Object.entries(contact.socials).map(([k, url]) => (<a key={k} href={url} target="_blank" rel="noopener noreferrer" aria-label={k} className="social">{k.slice(0, 1).toUpperCase()}</a>))}
               <button type="button" className="foot-link ml-3 items-center gap-1.5" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
                 <Bold t="Back to top" /><ArrowUp className="h-4 w-4" />
               </button>

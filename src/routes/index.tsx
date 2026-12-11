@@ -5,16 +5,16 @@ import { SiteShell, Bold, magnet, unmagnet, trackGlow } from "@/components/SiteS
 import { HomeSections } from "@/components/HomeSections";
 import { paintings } from "@/lib/site-images";
 import { useHeroCycle } from "@/lib/hero-cycle";
-import { SiteButton } from "@/components/site-ui";
+import { ChatLink, SiteButton } from "@/components/site-ui";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Webbora | Websites, web apps and business systems" },
-      { name: "description", content: "Webbora builds websites, web apps and management systems for businesses in Kenya. Fixed prices, a demo every week, and you own the code." },
+      { name: "description", content: "Webbora builds websites, web apps and integrated business management systems for businesses in Kenya. Fixed prices, a demo every week, and you own the code." },
       { property: "og:title", content: "Webbora | Websites, web apps and business systems" },
-      { property: "og:description", content: "Websites, web apps and management systems for Kenyan businesses. Fixed prices and weekly demos." },
+      { property: "og:description", content: "Websites, web apps and integrated business management systems for Kenyan businesses. Fixed prices and weekly demos." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "/" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -30,7 +30,7 @@ const slides = [paintings.valley, paintings.pines, paintings.studio, paintings.p
 const titles: [string, string][] = [
   ["Software", "Development Company"],
   ["Thoughtful", "Product Design"],
-  ["Web Apps &", "Management Systems"],
+  ["Web Apps &", "Integrated Business Management Systems"],
   ["Built to", "Grow With You"],
 ];
 
@@ -109,12 +109,12 @@ function Index() {
             <span key={`a${step}${isWelcome}`} className="rise block" style={{ animationDelay: "50ms" }}>{title?.[0]}</span>
             <span key={`b${step}${isWelcome}`} className="rise block" style={{ animationDelay: "180ms" }}>{title?.[1]}</span>
           </h1>
-          <p className="rise mt-5 text-[clamp(1rem,1.6vw,1.375rem)] font-normal text-cream/75" style={{ animationDelay: "500ms" }}>Specialized in web applications and management systems.</p>
+          <p className="rise mt-5 text-[clamp(1rem,1.6vw,1.375rem)] font-normal text-cream/75" style={{ animationDelay: "500ms" }}>Specialized in web applications and integrated business management systems.</p>
           <div className="rise mt-10" style={{ animationDelay: "650ms" }}>
-            <Link to="/contact" className="btn-dark" onMouseMove={magnet} onMouseLeave={unmagnet}>
+            <ChatLink label="Get started" className="btn-dark" onMouseMove={magnet} onMouseLeave={unmagnet}>
               Contact us
               <ArrowRight className="btn-arrow h-4 w-4" />
-            </Link>
+            </ChatLink>
           </div>
           <div className="rise mx-auto mt-24 grid w-[var(--site-w)] max-w-full grid-cols-2 gap-x-6 gap-y-6 sm:mt-28 md:grid-cols-4" style={{ animationDelay: "800ms" }}>
             {steps.map((t, i) => (

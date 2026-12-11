@@ -1,9 +1,12 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { BarChart3, Bell, CalendarClock, FileSignature, Receipt, ChevronsLeft, ChevronsRight, ClipboardList, Download, Globe, KeyRound, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Users, UsersRound, Wrench, X } from "lucide-react";
+import { Activity, BarChart3, Bell, CalendarClock, FileSignature, MessageSquare, Receipt, ChevronsLeft, ChevronsRight, ClipboardList, Download, Globe, KeyRound, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, Users, UsersRound, Wrench, X } from "lucide-react";
 import { logout } from "../api/auth.functions";
+import { chatUnread } from "../api/messages.functions";
 import { unreadCount } from "../api/renewals.functions";
 import type { Me } from "../server/session";
+import { snooze2fa } from "../api/auth.functions";
+import { trackView } from "../api/analytics.functions";
 import { installApp, isIos, registerStudioWorker, usePwa } from "../lib/pwa";
 import { Btn, ReauthProvider } from "./ui";
 
@@ -21,6 +24,7 @@ const GROUPS: Group[] = [
     { to: "/dashboard/billing", label: "Billing", icon: Receipt, show: (c, r) => c.has("billing.view") || r === "client_owner" || r === "client_billing" },
     { to: "/dashboard/contracts", label: "Contracts", icon: FileSignature, show: (c, r) => c.has("contracts.view") || r === "client_owner" },
     { to: "/dashboard/maintenance", label: "Maintenance", icon: Wrench, show: (c, r) => c.has("maintenance.view") || r === "client_owner" || r === "client_billing" },
+    { to: "/dashboard/messages", label: "Messages", icon: MessageSquare, show: (c, r) => c.has("messages.clients") || c.has("messages.route") || r === "client_owner" || r === "client_billing" || !r.startsWith("client_") },
     { to: "/dashboard/notifications", label: "Notifications", icon: Bell, show: () => true },
   ] },
   { title: "Team", items: [
@@ -29,12 +33,13 @@ const GROUPS: Group[] = [
   ] },
   { title: "System", items: [
     { to: "/dashboard/reports", label: "Reports", icon: BarChart3, show: (c) => c.has("billing.report") },
+    { to: "/dashboard/analytics", label: "Analytics", icon: Activity, show: (c) => c.has("analytics.view") },
     { to: "/dashboard/audit", label: "Audit log", icon: ClipboardList, show: (c) => c.has("audit.view") },
     { to: "/dashboard/settings", label: "Settings", icon: Settings, show: (c) => c.has("settings.manage") },
     { to: "/dashboard/security", label: "Security", icon: ShieldCheck, show: () => true },
   ] },
 ];
-const SECTION: Record<string, string> = { dashboard: "Overview", clients: "Clients", renewals: "Renewals", billing: "Billing", contracts: "Contracts", maintenance: "Maintenance", reports: "Reports", notifications: "Notifications", members: "Members", roles: "Roles", audit: "Audit log", settings: "Settings", security: "Security" };
+const SECTION: Record<string, string> = { dashboard: "Overview", clients: "Clients", renewals: "Renewals", billing: "Billing", contracts: "Contracts", maintenance: "Maintenance", reports: "Reports", analytics: "Analytics", notifications: "Notifications", messages: "Messages", members: "Members", roles: "Roles", audit: "Audit log", settings: "Settings", security: "Security" };
 const MOBILE = "(max-width: 899px)";
 
 const Mark = ({ size = "h-9 w-9" }: { size?: string }) => (
@@ -45,19 +50,38 @@ const Mark = ({ size = "h-9 w-9" }: { size?: string }) => (
  * The frame: a full-height menu on the left that never scrolls and collapses to icons, a floating bar on top, the page, and a
  * slim footer. On phones the menu hides, opens over the page, and a bottom bar holds Menu plus the first four pages.
  */
+function TwoFaReminder({ required, onLater }: { required: boolean; onLater: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div role="region" aria-label="Two-factor reminder" className="mb-4 rounded-2xl bg-amber-100 p-4 text-sm text-amber-950">
+      <p className="font-semibold">Protect your account with two-factor sign-in</p>
+      <p className="mt-1">{required ? "Your role should use it. " : ""}It takes about a minute with an authenticator app, and stops anyone else signing in even if they learn your password.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <L to="/dashboard/security" className="inline-flex h-10 items-center rounded-full bg-ink px-5 font-semibold text-cream">Set it up now</L>
+        <button type="button" disabled={busy} className="inline-flex h-10 items-center rounded-full bg-white/70 px-5 font-semibold" onClick={() => { setBusy(true); void snooze2fa().then(onLater).catch(() => setBusy(false)); }}>Remind me in 1 week</button>
+      </div>
+    </div>
+  );
+}
+
 export function Shell({ me, children }: { me: Me; children: ReactNode }) {
+  const [remind, setRemind] = useState(me.remind2fa);
   const path = useRouterState({ select: (s) => s.location.pathname }).replace(/\/$/, "") || "/";
   const nav = useNavigate();
   const caps = new Set<string>(me.caps);
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.show(caps, me.role)) })).filter((g) => g.items.length);
   const [open, setOpen] = useState(true), [mobile, setMobile] = useState(false);
-  const pwa = usePwa(), [help, setHelp] = useState(false), [unread, setUnread] = useState(0);
+  const pwa = usePwa(), [help, setHelp] = useState(false), [unread, setUnread] = useState(0), [chat, setChat] = useState(0);
   useEffect(() => {
     const load = () => { unreadCount().then((r) => setUnread(r.unread)).catch(() => undefined); };
     load();
     const t = setInterval(load, 60_000);
     window.addEventListener("studio-notifications", load);
-    return () => { clearInterval(t); window.removeEventListener("studio-notifications", load); };
+    const loadChat = () => { chatUnread().then((r) => setChat(r.count)).catch(() => undefined); };
+    loadChat();
+    const t2 = setInterval(loadChat, 30_000);
+    window.addEventListener("studio-chat", loadChat);
+    return () => { clearInterval(t); clearInterval(t2); window.removeEventListener("studio-notifications", load); window.removeEventListener("studio-chat", loadChat); };
   }, []);
   useEffect(() => {
     registerStudioWorker();
@@ -74,6 +98,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const toggle = () => setOpen((o) => { if (!mobile) { try { localStorage.setItem("studio.side", o ? "1" : "0"); } catch { /* private mode */ } } return !o; });
   const overlay = mobile && open, wide = open;
   const isOn = (i: Item) => (i.exact ? path === i.to : path.startsWith(i.to));
+  useEffect(() => { void trackView({ data: { path, app: true } }).catch(() => undefined); }, [path]);
   const section = SECTION[path.split("/").filter(Boolean)[1] ?? "dashboard"] ?? "Overview";
   const signOut = async () => { await logout(); await nav({ to: "/dashboard/login" }); };
 
@@ -88,12 +113,13 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const barItems = pages.length > 1 ? [...pages.slice(1), pages[0]!] : pages;
   const barBtn = "flex flex-1 flex-col items-center justify-center gap-1 pb-1.5 pt-2 text-[0.7rem] font-medium transition-colors";
 
+  const label = (it: Item) => (it.to === "/dashboard/messages" && me.role.startsWith("client_") ? "Support" : it.label);
   const row = (it: Item) => {
     const on = isOn(it);
     return (
-      <L key={it.to} to={it.to} title={it.label} aria-current={on ? "page" : undefined} onClick={() => mobile && setOpen(false)}
+      <L key={it.to} to={it.to} title={label(it)} aria-current={on ? "page" : undefined} onClick={() => mobile && setOpen(false)}
         className={`flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${wide ? "" : "justify-center px-0"} ${on ? "bg-ink text-cream" : "text-taupe hover:bg-ink/5 hover:text-ink"}`}>
-        <it.icon className="size-[19px] shrink-0" aria-hidden />{wide ? <span className="truncate">{it.label}</span> : <span className="sr-only">{it.label}</span>}
+        <span className="relative"><it.icon className="size-[19px] shrink-0" aria-hidden />{it.to === "/dashboard/messages" && chat > 0 && <span className="absolute -right-1.5 -top-1.5 size-2.5 rounded-full bg-[#fbbf24]" aria-hidden />}</span>{wide ? <span className="truncate">{label(it)}{it.to === "/dashboard/messages" && chat > 0 ? ` (${chat})` : ""}</span> : <span className="sr-only">{label(it)}</span>}
       </L>
     );
   };
@@ -106,13 +132,13 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
           <aside aria-label="Dashboard menu" className={`${mobile && !open ? "hidden " : ""}flex flex-col border-r border-ink/10 bg-paper/95 backdrop-blur-xl transition-[width] duration-300 ${overlay ? "fixed inset-y-0 left-0 z-[60] w-[17rem] !bg-paper shadow-2xl" : "sticky top-0 h-dvh w-full"}`}>
             {wide ? (
               <div className="shrink-0 px-3 pb-1 pt-4">
-                <Link to="/dashboard" onClick={() => mobile && setOpen(false)} className="flex items-center gap-3 rounded-2xl bg-surface p-3" aria-label="Webbora Studio home">
+                <Link to="/dashboard" onClick={() => mobile && setOpen(false)} className="flex items-center gap-3 rounded-2xl bg-surface p-3" aria-label="Webbora home">
                   <Mark />
                   <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-bold">{me.name}</span><span className="block truncate text-xs text-taupe">{me.roleName}</span></span>
                 </Link>
               </div>
             ) : (
-              <div className="flex h-16 shrink-0 items-center justify-center border-b border-ink/10"><Link to="/dashboard" aria-label="Webbora Studio home"><Mark /></Link></div>
+              <div className="flex h-16 shrink-0 items-center justify-center border-b border-ink/10"><Link to="/dashboard" aria-label="Webbora home"><Mark /></Link></div>
             )}
             <nav aria-label="Dashboard" className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-2.5 pb-3 pt-3">
               {groups.map((g) => (
@@ -141,22 +167,22 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
               <span className="hidden rounded-full bg-ink/[0.06] px-3 py-2 text-xs font-bold sm:inline">{me.roleName}</span>
             </div>
           </header>
-          <main id="main" className="mx-auto w-full max-w-[96rem] flex-1 px-4 pb-6 pt-4 md:px-8">{children}</main>
-          <footer className="px-4 pb-6 text-center text-xs text-taupe md:px-8">© {new Date().getFullYear()} Webbora Studio</footer>
+          <main id="main" className="mx-auto w-full max-w-[96rem] flex-1 px-4 pb-6 pt-4 md:px-8">{remind && <TwoFaReminder required={me.needs2fa} onLater={() => setRemind(false)} />}{children}</main>
+          <footer className="px-4 pb-6 text-center text-xs text-taupe md:px-8">© {new Date().getFullYear()} Webbora</footer>
         </div>
         {help && (
-          <div className="fixed inset-0 z-[80] grid place-items-center bg-ink/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Install Webbora Studio">
+          <div className="fixed inset-0 z-[80] grid place-items-center bg-ink/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Install Webbora">
             <div className="w-full max-w-sm space-y-4 rounded-2xl bg-paper p-6 shadow-2xl">
-              <h2 className="text-lg font-bold">Install Webbora Studio</h2>
+              <h2 className="text-lg font-bold">Install Webbora</h2>
               <p className="text-sm text-taupe">{isIos() ? "Tap the Share button in Safari, then choose Add to Home Screen." : "Open your browser menu and choose Install app or Add to Home screen."} The app opens straight into the dashboard.</p>
               <div className="flex justify-end"><Btn onClick={() => setHelp(false)}>Got it</Btn></div>
             </div>
           </div>
         )}
         {mobile && (
-          <nav ref={bar} aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-[45] flex items-center justify-around border-t border-white/10 bg-black px-1 pb-[env(safe-area-inset-bottom)]">
-            <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label="Open menu" className={`${barBtn} ${open ? "text-white" : "text-zinc-400"}`}><Menu className="size-[22px]" strokeWidth={1.8} aria-hidden />Menu</button>
-            {barItems.map((it) => { const on = isOn(it); return <L key={it.to} to={it.to} aria-current={on ? "page" : undefined} className={`${barBtn} ${on ? "text-white" : "text-zinc-400 hover:text-zinc-200"}`}><it.icon className="size-[22px]" strokeWidth={on ? 2.2 : 1.8} aria-hidden /><span className="max-w-full truncate px-1">{it.label}</span></L>; })}
+          <nav ref={bar} aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-[45] flex items-center justify-around border-t border-ink/10 bg-[#f3f0ea] px-1 pb-[env(safe-area-inset-bottom)]">
+            <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label="Open menu" className={`${barBtn} ${open ? "text-ink" : "text-taupe"}`}><Menu className="size-[22px]" strokeWidth={1.8} aria-hidden />Menu</button>
+            {barItems.map((it) => { const on = isOn(it); return <L key={it.to} to={it.to} aria-current={on ? "page" : undefined} className={`${barBtn} ${on ? "text-ink" : "text-taupe hover:text-ink"}`}><it.icon className="size-[22px]" strokeWidth={on ? 2.2 : 1.8} aria-hidden /><span className="max-w-full truncate px-1">{label(it)}</span></L>; })}
           </nav>
         )}
       </div>

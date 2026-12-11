@@ -4,6 +4,7 @@ import { getInvoice, issueInvoice, recordPayment, refundPayment, voidInvoice } f
 import { METHODS, formatKes, parseKes, toInput, type Method } from "@/dashboard/lib/money";
 import { StateChip } from "@/dashboard/components/billing-bits";
 import { niceDate } from "@/dashboard/components/renewal-bits";
+import { DeletePanel } from "@/dashboard/components/delete-panel";
 import { Btn, Card, Field, Notice, inputCls, message, useReauth } from "@/dashboard/components/ui";
 
 export const Route = createFileRoute("/dashboard/billing/$id")({
@@ -18,7 +19,7 @@ const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/N
 
 function InvoicePage() {
   const { invoice: inv, payments, can } = Route.useLoaderData();
-  const router = useRouter(), reauth = useReauth();
+  const router = useRouter(), reauth = useReauth(), canDelete = !!Route.useRouteContext().me?.caps.includes("records.delete");
   const [err, setErr] = useState(""), [panel, setPanel] = useState<"" | "pay" | "refund" | "void">("");
   const [f, setF] = useState({ amount: "", paidOn: today(), method: "mpesa" as Method, reference: "", note: "" }), [reason, setReason] = useState("");
   const act = async (fn: () => Promise<unknown>) => { setErr(""); try { await reauth(fn); setPanel(""); await router.invalidate(); } catch (e) { setErr(message(e)); } };
@@ -80,6 +81,7 @@ function InvoicePage() {
           <ul className="divide-y divide-ink/5">{payments.map((p) => <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-sm"><span className="min-w-0 break-words"><b className="font-medium">{p.kind === "refund" ? "Refund" : "Payment"}</b> <span className="text-taupe">{niceDate(p.paidOn)} · {p.methodLabel}{p.reference ? ` · ${p.reference}` : ""} · {p.byName}{p.note ? ` · ${p.note}` : ""}</span></span><span className={`font-semibold tabular-nums ${p.kind === "refund" ? "text-[#b42318]" : ""}`}>{p.kind === "refund" ? "-" : ""}{formatKes(p.amount)}</span></li>)}</ul>
         )}
       </Card>
+      {inv.status === "draft" && canDelete && <DeletePanel kind="invoice" recordId={inv.id} name={`Draft invoice ${inv.dueOn} ${(inv.total / 100).toFixed(2)}`} setErr={() => {}} onGone={() => router.navigate({ to: "/dashboard/billing" })} />}
     </>
   );
 }

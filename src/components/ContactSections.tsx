@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearch } from "@tanstack/react-router";
 import { Clock, Globe, Headphones, Mail, Send } from "lucide-react";
 import { paintings } from "@/lib/site-images";
 import { contact, emailLink, inboxForMessage, whatsappLink } from "@/lib/contact";
@@ -19,12 +20,16 @@ const next = [
 ];
 
 /** Chat: the visitor writes here, then sends the conversation to the team on WhatsApp or by email. */
-function Chat() {
-  const [msgs, setMsgs] = useState<Msg[]>([{ from: "us", text: "Hi, karibu to Webbora. Tell us what you want to build, or pick one of the options below." }]);
+function Chat({ initial }: { initial?: string | undefined }) {
+  // A button elsewhere on the site can hand over a first message. It appears as the visitor's own message, and the hand-off buttons are ready straight away.
+  const [msgs, setMsgs] = useState<Msg[]>(() => [
+    { from: "us", text: "Hi, karibu to Webbora. Tell us what you want to build, or pick one of the options below." },
+    ...(initial ? [{ from: "you" as const, text: initial }, { from: "us" as const, text: "Thanks, got it. Add your name and any details, then send it to us on WhatsApp or by email below. We reply within minutes, and never later than 24 hours." }] : []),
+  ]);
   const [text, setText] = useState("");
   const [name, setName] = useState("");
   const [typing, setTyping] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(!!initial);
   const list = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -88,6 +93,7 @@ function Chat() {
 }
 
 function Hero() {
+  const { msg } = useSearch({ from: "/contact" });
   return (
     <section className="page-hero sec-pines">
       <PageArt img={paintings.clouds} shade="sec-pines-shade" />
@@ -97,9 +103,9 @@ function Hero() {
           <p className="reveal lede mx-auto mt-6 max-w-lg">Chat with us here, send a WhatsApp or write us an email. Whatever is easiest for you.</p>
         </div>
         <div className="mt-16 grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
-          <div className="reveal"><Chat /></div>
+          <div className="reveal"><Chat key={msg ?? ""} initial={msg} /></div>
           <div className="flex flex-col gap-4">
-            <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="reveal contact-card" data-kind="wa">
+            <a href={whatsappLink(msg)} target="_blank" rel="noopener noreferrer" className="reveal contact-card" data-kind="wa">
               <span className="contact-icon" data-kind="wa"><WhatsAppIcon className="h-5 w-5" /></span>
               <div><p className="text-[1.15rem] font-medium tracking-tight">WhatsApp</p><p className="text-[0.9rem] opacity-65">Message us directly on WhatsApp.</p></div>
             </a>
@@ -108,7 +114,7 @@ function Hero() {
               ["support", "Support", "Already a client? Help with your site."],
               ["info", "Info", "General, billing and privacy questions."],
             ] as const).map(([k, title, d]) => (
-              <a key={k} href={`mailto:${contact.emails[k]}`} className="reveal contact-card">
+              <a key={k} href={emailLink(k === "support" ? "Support request" : k === "info" ? "General question" : "New project enquiry", msg ?? "Hi Webbora,", k)} className="reveal contact-card">
                 <span className="contact-icon"><Mail className="h-5 w-5" /></span>
                 <div><p className="text-[1.15rem] font-medium tracking-tight">{title}</p><p className="text-[0.9rem] opacity-65">{d} {contact.emails[k]}</p></div>
               </a>

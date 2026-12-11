@@ -5,7 +5,7 @@ import { FEE_KINDS, PHASE_STATUS, newPhaseId, phaseTotal } from "@/dashboard/lib
 import { formatKes, parseKes, toInput } from "@/dashboard/lib/money";
 import { niceDate } from "@/dashboard/components/renewal-bits";
 import { Btn, Card, Chip, Field, Notice, inputCls, message, useReauth, when } from "@/dashboard/components/ui";
-import { confirmDelete, nameDelete, requestDelete } from "@/dashboard/api/delete.functions";
+import { DeletePanel } from "@/dashboard/components/delete-panel";
 import { StatusChip } from "./dashboard.contracts.index";
 
 export const Route = createFileRoute("/dashboard/contracts/$id")({
@@ -50,7 +50,7 @@ function ContractPage() {
       {c.status === "superseded" && <Card className="mt-3"><p className="text-sm">This contract was replaced. {c.supersededReason}</p></Card>}
       {(can.comment || c.comments.length > 0) && <Comments c={c} can={can} setErr={setErr} onDone={() => router.invalidate()} />}
       {can.supersede && <Supersede c={c} run={(reason) => act(() => reauth(() => supersedeContract({ data: { id: c.id, reason } })), "Marked as replaced.")} />}
-      {can.delete && <DeletePanel c={c} setErr={setErr} onGone={() => router.navigate({ to: "/dashboard/contracts" })} />}
+      {can.delete && <DeletePanel kind="contract" recordId={c.id} name={c.title} setErr={setErr} onGone={() => router.navigate({ to: "/dashboard/contracts" })} />}
       {c.status === "signed" && <Progress c={c} can={can} setErr={setErr} onDone={() => router.invalidate()} />}
     </>
   );
@@ -269,26 +269,3 @@ function Supersede({ c, run }: { c: C; run: (reason: string) => Promise<unknown>
   );
 }
 
-/** Three steps: ask, type the exact title, confirm with your password. */
-function DeletePanel({ c, setErr, onGone }: { c: C; setErr: (s: string) => void; onGone: () => unknown }) {
-  const [step, setStep] = useState(0), [rid, setRid] = useState(""), [typed, setTyped] = useState(""), [pw, setPw] = useState("");
-  const run = async (fn: () => Promise<void>) => { setErr(""); try { await fn(); } catch (x) { setErr(message(x)); } };
-  if (step === 0) return <div className="mt-6 print:hidden"><Btn tone="danger" onClick={() => void run(async () => { const r = await requestDelete({ data: { kind: "contract", recordId: c.id } }); setRid(r.requestId); setStep(1); })}>Delete this contract…</Btn></div>;
-  return (
-    <Card className="mt-6 print:hidden">
-      <h2 className="text-lg font-medium">Delete this contract</h2>
-      <p className="mt-1 text-sm text-taupe">This cannot be undone. Step {step} of 2 remaining. The request expires in 10 minutes.</p>
-      {step === 1 ? (
-        <form className="mt-3 grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => { await nameDelete({ data: { requestId: rid, typed } }); setStep(2); }); }}>
-          <Field label="Type the contract title exactly" hint={c.title}><input className={inputCls} required value={typed} onChange={(e) => setTyped(e.target.value)} /></Field>
-          <div className="flex gap-2"><Btn type="submit" tone="danger">Continue</Btn><Btn tone="light" type="button" onClick={() => setStep(0)}>Cancel</Btn></div>
-        </form>
-      ) : (
-        <form className="mt-3 grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => { await confirmDelete({ data: { requestId: rid, password: pw } }); await onGone(); }); }}>
-          <Field label="Your password"><input type="password" className={inputCls} required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
-          <div className="flex gap-2"><Btn type="submit" tone="danger">Delete for good</Btn><Btn tone="light" type="button" onClick={() => setStep(0)}>Cancel</Btn></div>
-        </form>
-      )}
-    </Card>
-  );
-}

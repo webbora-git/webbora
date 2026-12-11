@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
-import { exportCsv, getReport } from "@/dashboard/api/reports.functions";
+import { exportBackup, exportCsv, getReport } from "@/dashboard/api/reports.functions";
 import { formatKes } from "@/dashboard/lib/money";
 import { niceDate, dayText } from "@/dashboard/components/renewal-bits";
 import { Btn, Card, Notice, PageTitle, Stat, message, useReauth } from "@/dashboard/components/ui";
@@ -19,6 +19,11 @@ function Reports() {
   const r = Route.useLoaderData(), reauth = useReauth();
   const [err, setErr] = useState(""), [busy, setBusy] = useState("");
   const max = Math.max(1, ...r.months.flatMap((m) => [m.billed, m.collected]));
+  const save = (text: string, filename: string, type: string) => {
+    const url = URL.createObjectURL(new Blob([text], { type })), a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const backup = async () => { setErr(""); setBusy("backup"); try { const o = await reauth(() => exportBackup()); save(o.json, o.filename, "application/json"); } catch (e) { setErr(message(e)); } finally { setBusy(""); } };
   const download = async (set: (typeof SETS)[number][0]) => {
     setErr(""); setBusy(set);
     try {
@@ -70,6 +75,9 @@ function Reports() {
           <h2 className="mb-1 text-lg font-medium">Export</h2>
           <p className="mb-3 text-sm text-taupe">Downloads a spreadsheet file (CSV) of the clients you can see. Each export is logged.</p>
           <div className="flex flex-wrap gap-2">{SETS.map(([k, v]) => <Btn key={k} tone="light" disabled={!!busy} onClick={() => void download(k)}>{busy === k ? "Preparing…" : v}</Btn>)}</div>
+          {r.canBackup && <><h3 className="mb-1 mt-5 text-base font-medium">Full backup</h3>
+          <p className="mb-3 text-sm text-taupe">Everything in one file, without passwords or two-step secrets. Keep it somewhere safe.</p>
+          <Btn tone="light" disabled={!!busy} onClick={() => void backup()}>{busy === "backup" ? "Preparing…" : "Download backup"}</Btn></>}
         </Card>
       )}
     </>

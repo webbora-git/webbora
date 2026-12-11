@@ -52,7 +52,7 @@ export const getReport = createServerFn({ method: "GET" }).handler(async () => {
     months: months.map((m) => ({ month: m, billed: billed.get(m)!, collected: collected.get(m)! })), outstanding, overdue, aging,
     contracts: { ...byStatus, signedValue, unbilled, phasesDone, phasesAll }, clients: Object.fromEntries(cl.map((x) => [x._id, x.n])) as Record<string, number>,
     renewals: soon.map((x) => ({ name: x.r.name, kind: KINDS[x.r.kind], client: names.get(x.r.clientId) ?? "Client", expiresOn: x.r.expiresOn, days: x.days })),
-    canExport: cur.caps.has("export.run"),
+    canExport: cur.caps.has("export.run"), canBackup: cur.caps.has("export.run") && cur.role?.scope === "everything",
   };
 });
 
@@ -85,4 +85,18 @@ export const exportCsv = createServerFn({ method: "POST" }).inputValidator(z.obj
   }
   await audit({ member: who(cur), action: "export.run", target: data.set, detail: `${csv.split("\r\n").length - 2} rows`, ip: clientIp() });
   return { csv, filename: `webbora-${data.set}-${todayNairobi()}.csv` };
+});
+
+const BACKUP = ["clients", "contacts", "sites", "renewals", "notes", "activity", "access_refs", "maintenance", "contracts", "invoices", "payments", "roles", "counters", "audit"] as const;
+/** Everything except sign-in secrets, as one JSON file, for the owner only. Members are listed without password hashes or two-step secrets. */
+export const exportBackup = createServerFn({ method: "POST" }).handler(async () => {
+  const cur = await requireMember("export.run");
+  if (cur.role?.scope !== "everything") throw new Error("Only someone who can see everything can make a full backup.");
+  if (Date.now() - cur.session.recentAuthAt.getTime() > 30 * 60e3) throw new Error("REAUTH");
+  const d = await db(), data: Record<string, unknown[]> = {};
+  for (const c of BACKUP) data[c] = await d.collection(c).find({}).toArray();
+  data["members"] = await d.collection("members").find({}, { projection: { email: 1, name: 1, role: 1, status: 1, clientId: 1, createdAt: 1 } }).toArray();
+  const counts = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.length]));
+  await audit({ member: who(cur), action: "backup.run", target: "full backup", detail: JSON.stringify(counts), ip: clientIp() });
+  return { json: JSON.stringify({ app: "webbora-studio", at: new Date().toISOString(), counts, data }), filename: `webbora-backup-${todayNairobi()}.json` };
 });

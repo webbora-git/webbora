@@ -1,6 +1,6 @@
 // Case studies shown on the /portfolio page. Featured = real client work with live links.
 // "More work" entries are stand-ins until the owner supplies the real projects (url: null = link not live yet).
-import { featuredWork, moreWork } from "@/lib/site-images";
+import { featuredWork, moreWork, products } from "@/lib/site-images";
 import type { SiteImage } from "@/lib/site-images";
 
 export type CaseStudy = {
@@ -23,6 +23,12 @@ export const featured: CaseStudy[] = [
     tags: ["House listings", "Map search", "Verified agents"],
   },
   {
+    name: "IBMS", kind: "Integrated business management system", url: null, img: products.systems,
+    lead: "An integrated business management system that keeps stock, sales, staff, customers and payments in one place, with M-Pesa built in.",
+    detail: "Most small and mid-sized businesses run on a notebook for sales, a spreadsheet for stock, WhatsApp for orders and Excel for accounts, and none of them agree with each other. IBMS brings those into one system. Staff record sales and stock movements as they happen, customers and suppliers have their own records, payments come in through M-Pesa and are matched to the right invoice, and the owner sees how the business is doing from one dashboard without calling three different people. Every person signs in with their own role, so a cashier sees the till and a manager sees the reports, and every change is logged.",
+    tags: ["Stock control", "Sales & invoices", "Roles & reports"],
+  },
+  {
     name: "Midnight News", kind: "News platform", url: "https://www.themidnightnews.com", img: featuredWork.midnight,
     lead: "Midnight News is a global news publication platform for readers who want the news without the clutter.",
     detail: "It covers world affairs, tech, climate and sport across thirteen sections, with a live headline ticker, picks from the editors and the Midnight Report, a short daily roundup. Our aim was a user experience that is intuitive, with a beautiful and modern interface, and that lets readers get what they need without the clutter that usually comes with news platforms.",
@@ -33,6 +39,12 @@ export const featured: CaseStudy[] = [
     lead: "An online showroom for Elite Wood Furniture, a solid wood furniture showroom on Thika Road in Ruiru, with an inventory and analytics dashboard behind it.",
     detail: "Walk into the Elite Wood showroom and you see dining sets in mahogany and mvule, deep velvet sofas, carved coffee tables and full bedroom sets, all made by hand. They wanted customers to get that same feeling from their phones. We built an online showroom where people browse every piece by room, see the wood, fabric and sizes up close, ask a question or reserve a piece, and pay online. Behind it sits an inventory and analytics dashboard, so the team always knows what is on the floor, what is in the workshop and what is selling.",
     tags: ["E-commerce", "Inventory management", "Analytics dashboard"],
+  },
+  {
+    name: "Webbora", kind: "Client management dashboard", url: null, docsUrl: "/docs", img: products.webapps,
+    lead: "The dashboard we run Webbora on: clients, renewals, billing, contracts, maintenance and messages in one private place.",
+    detail: "We built our own client management system because we needed it ourselves. It keeps every client with their domains, hosting and plans, reminds us before anything expires, issues invoices in Kenya shillings, drafts and signs contracts online, tracks maintenance, and gives clients a login where they see their own records and message the team. Staff get roles and permissions, an audit log records every sensitive change, and the whole thing installs on a phone like an app.",
+    tags: ["Clients & renewals", "Billing & contracts", "Roles & messages"],
   },
 ];
 

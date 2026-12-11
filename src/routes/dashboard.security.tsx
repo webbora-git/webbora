@@ -17,7 +17,7 @@ function Security() {
   return (
     <>
       <PageTitle title="Security" />
-      {me!.needs2fa && <div className="mb-3"><Notice>Your role requires two-factor sign-in. Turn it on below to continue.</Notice></div>}
+      {me!.needs2fa && !me!.twoFactor && <div className="mb-3"><Notice tone="warn">Your role should use two-factor sign-in. It is strongly recommended. Turn it on below when you are ready.</Notice></div>}
       {me!.mustChangePassword && <div className="mb-3"><Notice>You are using a temporary password. Choose your own below to continue.</Notice></div>}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Card>

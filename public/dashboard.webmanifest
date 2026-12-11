@@ -1,7 +1,7 @@
 {
   "id": "/dashboard",
-  "name": "Webbora Studio",
-  "short_name": "Studio",
+  "name": "Webbora",
+  "short_name": "Webbora",
   "description": "Webbora's client management dashboard: clients, projects, domains, billing and contracts.",
   "start_url": "/dashboard?source=pwa",
   "scope": "/dashboard",

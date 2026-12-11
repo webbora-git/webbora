@@ -4,6 +4,7 @@ import { listRenewals } from "@/dashboard/api/renewals.functions";
 import { BandChip, niceDate } from "@/dashboard/components/renewal-bits";
 import { addNote, assignableMembers, downloadFile, getClient, saveClient, saveContact, saveProject, saveSite, uploadFile } from "@/dashboard/api/clients.functions";
 import { Btn, Card, Chip, Field, Notice, inputCls, message, when } from "@/dashboard/components/ui";
+import { DeletePanel } from "@/dashboard/components/delete-panel";
 import { ACCESS_KINDS, archiveAccess, listAccess, saveAccess } from "@/dashboard/api/access.functions";
 import { ClientForm, statusTone } from "@/dashboard/components/client-form";
 
@@ -29,7 +30,7 @@ function ClientPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   const [editing, setEditing] = useState(false);
   const { err, act } = useAct();
-  const c = d.client, canAccess = !!Route.useRouteContext().me?.caps.includes("credentials.reference.view");
+  const router = useRouter(), canDelete = !!Route.useRouteContext().me?.caps.includes("records.delete"), c = d.client, canAccess = !!Route.useRouteContext().me?.caps.includes("credentials.reference.view");
   return (
     <>
       <Link to="/dashboard/clients" className="mb-3 inline-block text-sm text-violet">← All clients</Link>
@@ -57,6 +58,7 @@ function ClientPage() {
       {tab === "Renewals" && <ClientRenewals clientId={c.id} />}
       {tab === "Access" && <Access clientId={c.id} />}
       {tab === "Notes" && <Notes d={d} />}
+      {tab === "Overview" && canDelete && <DeletePanel kind="client" recordId={c.id} name={c.name} setErr={() => {}} onGone={() => router.navigate({ to: "/dashboard/clients" })} />}
       {tab === "Files" && <Files d={d} />}
       {tab === "Timeline" && (
         <Card><ul className="divide-y divide-ink/5">{d.timeline.length === 0 ? <li className="py-2 text-sm text-taupe">Nothing yet.</li> : d.timeline.map((t) => <Row key={t.id}><span><Chip>{t.kind}</Chip> <span className="ml-1">{t.text}</span> <span className="text-taupe">by {t.byName}</span></span><span className="text-xs text-taupe">{when(t.at)}</span></Row>)}</ul></Card>

@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties , Fragment } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Compass } from "lucide-react";
 import { paintings, products, cases } from "@/lib/site-images";
-import { PageArt, useCardStack } from "@/components/site-ui";
+import { ChatLink, PageArt, useCardStack } from "@/components/site-ui";
 import { HeroRipples } from "@/components/HeroRipples";
 import { Bold, magnet, unmagnet } from "@/components/SiteShell";
 import { useHeroCycle } from "@/lib/hero-cycle";
@@ -80,7 +80,7 @@ function Intro() {
             </h1>
             <p key={`p${active}`} className="rise mt-5 max-w-xl text-[clamp(1rem,1.6vw,1.25rem)] text-cream/75" style={{ animationDelay: "320ms" }}>{s.d}</p>
             <div className="rise mt-9 flex flex-wrap items-center gap-5" style={{ animationDelay: "450ms" }}>
-              <Link to="/contact" className="btn-dark" onMouseMove={magnet} onMouseLeave={unmagnet}>Book a free call<ArrowRight className="btn-arrow h-4 w-4" /></Link>
+              <ChatLink label="Book a free call" className="btn-dark" onMouseMove={magnet} onMouseLeave={unmagnet}>Book a free call<ArrowRight className="btn-arrow h-4 w-4" /></ChatLink>
               <span className="text-sm text-cream/70">You get a fixed price, a demo every week, and you own the code.</span>
             </div>
           </div>

@@ -116,3 +116,12 @@ export const revokeSession = createServerFn({ method: "POST" }).inputValidator(z
   await audit({ member: who(cur), action: "auth.session.revoked", ip: clientIp() });
   return { ok: true as const };
 });
+
+/** Two-factor is encouraged, never forced. "Remind me later" hides the reminder for a week; it comes back until two-factor is on. */
+export const snooze2fa = createServerFn({ method: "POST" }).handler(async () => {
+  const cur = await requireMember();
+  if (cur.member.totp?.enabled) return { ok: true as const };
+  await (await db()).collection<MemberDoc>("members").updateOne({ _id: cur.me.id }, { $set: { twoFaRemindAt: new Date(Date.now() + 7 * 864e5) } });
+  await audit({ member: who(cur), action: "auth.2fa.snoozed", ip: clientIp() });
+  return { ok: true as const };
+});

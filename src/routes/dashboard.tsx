@@ -7,9 +7,9 @@ export const Route = createFileRoute("/dashboard")({
   // Only the dashboard is an installable app: the manifest and icons are linked here, never on the company site.
   head: () => ({
     meta: [
-      { title: "Webbora Studio" }, { name: "robots", content: "noindex, nofollow" }, { name: "theme-color", content: "#f3f0ea" },
+      { title: "Webbora" }, { name: "robots", content: "noindex, nofollow" }, { name: "theme-color", content: "#f3f0ea" }, { name: "color-scheme", content: "light" },
       { name: "apple-mobile-web-app-capable", content: "yes" }, { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "Studio" }, { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-title", content: "Webbora" }, { name: "apple-mobile-web-app-status-bar-style", content: "default" },
     ],
     links: [
       { rel: "manifest", href: "/dashboard.webmanifest", type: "application/manifest+json" },
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/dashboard")({
     const onLogin = path === "/dashboard/login";
     if (!info.me) { if (!onLogin) throw redirect({ to: "/dashboard/login", search: { redirect: location.pathname.startsWith("/dashboard/") && !onLogin ? location.pathname : undefined } }); return { me: null, needsSetup: info.needsSetup }; }
     if (onLogin) throw redirect({ to: "/dashboard" });
-    if ((info.me.needs2fa || info.me.mustChangePassword) && path !== "/dashboard/security") throw redirect({ to: "/dashboard/security" });
+    if (info.me.mustChangePassword && path !== "/dashboard/security") throw redirect({ to: "/dashboard/security" });
     return { me: info.me, needsSetup: false };
   },
   component: DashboardLayout,

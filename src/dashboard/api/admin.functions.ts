@@ -13,7 +13,7 @@ function needRecent(cur: Awaited<ReturnType<typeof requireMember>>) {
 }
 const ownerOnly = (cur: Awaited<ReturnType<typeof requireMember>>) => cur.me.role === "owner";
 
-const publicMember = (m: MemberDoc, names: Map<string, string>) => ({ id: m._id, email: m.email, name: m.name, role: m.role, roleName: names.get(m.role) ?? m.role, extraCaps: m.extraCaps, status: m.status, twoFactor: !!m.totp?.enabled, lastSignInAt: m.lastSignInAt?.toISOString() ?? null, createdAt: m.createdAt.toISOString() });
+const publicMember = (m: MemberDoc, names: Map<string, string>) => ({ id: m._id, email: m.email, name: m.name, role: m.role, roleName: names.get(m.role) ?? m.role, extraCaps: m.extraCaps, status: m.status, twoFactor: !!m.totp?.enabled, lastSignInAt: m.lastSignInAt?.toISOString() ?? null, routing: m.routing ?? null, createdAt: m.createdAt.toISOString() });
 
 export const listMembers = createServerFn({ method: "GET" }).handler(async () => {
   const cur = await requireMember("team.view");
@@ -27,7 +27,7 @@ export const listMembers = createServerFn({ method: "GET" }).handler(async () =>
 });
 
 export const createMember = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ name: z.string().trim().min(2).max(80), email: z.string().trim().toLowerCase().email().max(200), role: z.string().max(60), clientId: z.string().max(60).optional() }))
+  .inputValidator(z.object({ name: z.string().trim().min(2).max(80), email: z.string().trim().toLowerCase().email().max(200), role: z.string().max(60), clientId: z.string().max(60).optional(), channels: z.array(z.enum(["support", "business", "finance"])).nullable().optional(), onlyClients: z.array(z.string().max(60)).max(500).nullable().optional() }))
   .handler(async ({ data }) => {
     const cur = await requireMember("team.manage"); needRecent(cur);
     const roles = await allRoles();
@@ -38,7 +38,7 @@ export const createMember = createServerFn({ method: "POST" })
     if (isClient && !(data.clientId && (await d.collection("clients").findOne({ _id: data.clientId } as never)))) throw new Error("Choose the client this person belongs to.");
     if (await d.collection("members").findOne({ email: data.email })) throw new Error("A member with that email already exists.");
     const pw = tempPassword(), id = newId();
-    await d.collection<MemberDoc>("members").insertOne({ _id: id, email: data.email, name: data.name, role: data.role, extraCaps: [], passwordHash: hashPassword(pw), mustChangePassword: true, totp: null, status: "active", clientId: isClient ? data.clientId! : null, createdAt: new Date(), lastSignInAt: null, failedAttempts: 0, lockedUntil: null });
+    await d.collection<MemberDoc>("members").insertOne({ _id: id, email: data.email, name: data.name, role: data.role, extraCaps: [], passwordHash: hashPassword(pw), mustChangePassword: true, totp: null, status: "active", clientId: isClient ? data.clientId! : null, createdAt: new Date(), lastSignInAt: null, failedAttempts: 0, lockedUntil: null, ...(!isClient && cur.caps.has("messages.route") && (data.channels || data.onlyClients?.length) ? { routing: { channels: data.channels ?? null, clients: data.onlyClients?.length ? data.onlyClients : null } } : {}) });
     await audit({ member: who(cur), action: "member.created", target: `${data.email} as ${data.role}`, ip: clientIp() });
     return { id, tempPassword: pw };
   });

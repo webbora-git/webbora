@@ -1,6 +1,6 @@
-# Putting Webbora and Studio online
+# Putting Webbora online
 
-The company site is at `/` and Studio is at `/dashboard`. Studio needs a MongoDB database. Hosting is Vercel (the Cloudflare target cannot run the MongoDB driver).
+The company site is at `/` and the dashboard is at `/dashboard`. The dashboard needs a MongoDB database. Hosting is Vercel (the Cloudflare target cannot run the MongoDB driver).
 
 ## 1. Database
 1. Create a free cluster at mongodb.com/atlas.

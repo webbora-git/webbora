@@ -45,7 +45,7 @@ function LiveLink({ url }: { url: string }) {
 /** A second button beside the live link, for projects that publish documentation. */
 function DocsLink({ url }: { url: string }) {
   return (
-    <a href={url} target="_blank" rel="noreferrer" className="btn-split" data-tone="light">
+    <a href={url} {...(/^https?:/.test(url) ? { target: "_blank", rel: "noreferrer" } : {})} className="btn-split" data-tone="light">
       <span>Documentation</span>
       <span className="btn-split-box"><BookOpen className="h-4 w-4" /></span>
     </a>
@@ -74,7 +74,7 @@ function Featured() {
                 <p className="prod-card-lead">{p.lead} <span className="day-muted">{p.detail}</span></p>
                 <div className="prod-card-foot">
                   {p.url && <p className="prod-card-meta"><span>Live at</span><a href={p.url} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">{displayDomain(p.url)}</a></p>}
-                  <div className="flex flex-wrap items-center gap-3">{p.url ? <LiveLink url={p.url} /> : <SplitBtn>Start a project</SplitBtn>}{p.docsUrl && <DocsLink url={p.docsUrl} />}</div>
+                  <div className="flex flex-wrap items-center gap-3">{p.url ? <LiveLink url={p.url} /> : <SplitBtn about={p.name}>Start a project</SplitBtn>}{p.docsUrl && <DocsLink url={p.docsUrl} />}</div>
                 </div>
               </div>
               <div className="prod-card-media">
@@ -113,7 +113,7 @@ function WorkCard({ p, i }: { p: CaseStudy; i: number }) {
         <h3 className="prod-card-title">{p.name}</h3>
         <p className="prod-card-lead">{p.lead} <span className="day-muted">{p.detail}</span></p>
         <div className="prod-card-foot">
-          {p.url ? <LiveLink url={p.url} /> : <SplitBtn>Start a project</SplitBtn>}
+          {p.url ? <LiveLink url={p.url} /> : <SplitBtn about={p.name}>Start a project</SplitBtn>}
         </div>
       </div>
       <div className="prod-card-media">

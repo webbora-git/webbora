@@ -27,3 +27,9 @@ npm run dev
 - TypeScript
 - React
 - Tailwind CSS
+
+## Documentation
+
+- [docs/USER-GUIDE.md](docs/USER-GUIDE.md): readable guide, also at `/docs`
+- [docs/TECHNICAL.md](docs/TECHNICAL.md): technical documentation
+- [DEPLOY.md](DEPLOY.md): putting it online

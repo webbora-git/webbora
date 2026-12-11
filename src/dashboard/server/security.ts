@@ -20,7 +20,7 @@ export const passwordProblem = (pw: string): string | null =>
   pw.length < 10 ? "Use at least 10 characters." : !/[a-z]/i.test(pw) || !/\d/.test(pw) ? "Use letters and at least one number." : null;
 export const tempPassword = () => `${randomBytes(6).toString("base64url")}${Math.floor(10 + Math.random() * 90)}`;
 
-const totp = (secret: string, label: string) => new OTPAuth.TOTP({ issuer: "Webbora Studio", label, algorithm: "SHA1", digits: 6, period: 30, secret: OTPAuth.Secret.fromBase32(secret) });
+const totp = (secret: string, label: string) => new OTPAuth.TOTP({ issuer: "Webbora", label, algorithm: "SHA1", digits: 6, period: 30, secret: OTPAuth.Secret.fromBase32(secret) });
 export const newTotpSecret = () => new OTPAuth.Secret({ size: 20 }).base32;
 export const verifyTotp = (secret: string, code: string) => totp(secret, "x").validate({ token: code.replace(/\s/g, ""), window: 1 }) !== null;
 export async function totpQr(secret: string, label: string) {

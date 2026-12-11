@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { contextMessage } from "@/lib/contact";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { HeroRipples } from "@/components/HeroRipples";
 import type { SiteImage } from "@/lib/site-images";
@@ -36,13 +37,23 @@ export function SiteButton({ type = "button", ...props }: ButtonHTMLAttributes<H
 }
 
 /** Label + square chevron. Every call-to-action goes to the contact page unless told otherwise. */
-export function SplitBtn({ children, tone = "dark", to = "/contact", hash }: { children: ReactNode; tone?: "dark" | "light"; to?: SiteTo; hash?: string }) {
+export function SplitBtn({ children, tone = "dark", to = "/contact", hash, about }: { children: ReactNode; tone?: "dark" | "light"; to?: SiteTo; hash?: string; about?: string }) {
+  const { pathname } = useLocation();
+  const label = typeof children === "string" ? children : "";
+  // Buttons that lead to the chat carry a ready-made first message based on the page the visitor is on and what the button says.
+  const search = to === "/contact" ? { msg: contextMessage(pathname, label, about) } : undefined;
   return (
-    <Link to={to} {...(hash ? { hash } : {})} className="btn-split" data-tone={tone}>
+    <Link to={to} {...(search ? { search } : {})} {...(hash ? { hash } : {})} className="btn-split" data-tone={tone}>
       <span>{children}</span>
       <span className="btn-split-box"><ChevronRight className="h-4 w-4" /></span>
     </Link>
   );
+}
+
+/** A link to the chat that carries the first message for the page the visitor is on. */
+export function ChatLink({ label, about, className, children, ...rest }: { label: string; about?: string; className?: string; children: ReactNode } & Omit<ComponentProps<"a">, "href" | "children" | "className">) {
+  const { pathname } = useLocation();
+  return <Link to="/contact" search={{ msg: contextMessage(pathname, label, about) }} className={className} {...(rest as object)}>{children}</Link>;
 }
 
 export function Badge({ children, tone = "light" }: { children: ReactNode; tone?: "light" | "night" | "glass" }) {
@@ -70,7 +81,7 @@ export function PageHero({ img, title, description, cta, children }: { img: Site
       <div className="page-hero-body relative mx-auto w-[var(--site-w)] max-w-full pb-16 text-center text-cream">
         <h1 className="hero-title rise mx-auto max-w-6xl">{title}</h1>
         <div className="hero-description rise mx-auto mt-5 max-w-3xl">{description}</div>
-        {cta && <div className="rise mt-10"><Link to="/contact" className="btn-dark">{cta}<ArrowRight className="btn-arrow h-4 w-4" /></Link></div>}
+        {cta && <div className="rise mt-10"><ChatLink label={cta} className="btn-dark">{cta}<ArrowRight className="btn-arrow h-4 w-4" /></ChatLink></div>}
         {children}
       </div>
     </section>

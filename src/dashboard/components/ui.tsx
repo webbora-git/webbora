@@ -21,8 +21,8 @@ export const PageTitle = ({ title, children }: { title: string; children?: React
 export const Stat = ({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) => (
   <div className="rounded-2xl border border-ink/10 bg-paper p-5 shadow-sm"><p className="text-sm text-taupe">{label}</p><p className="mt-1 text-3xl font-extrabold">{value}</p>{hint && <p className="mt-1 text-xs text-taupe">{hint}</p>}</div>
 );
-export const Notice = ({ tone = "bad", children }: { tone?: "bad" | "good"; children: ReactNode }) => (
-  <p role={tone === "bad" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${tone === "bad" ? "bg-[oklch(0.95_0.04_25)] text-[oklch(0.42_0.17_25)]" : "bg-mint text-mint-ink"}`}>{children}</p>
+export const Notice = ({ tone = "bad", children }: { tone?: "bad" | "good" | "warn"; children: ReactNode }) => (
+  <p role={tone === "bad" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${tone === "bad" ? "bg-[oklch(0.95_0.04_25)] text-[oklch(0.42_0.17_25)]" : tone === "warn" ? "bg-amber-100 text-amber-950" : "bg-mint text-mint-ink"}`}>{children}</p>
 );
 export const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) : "Never");
 export const message = (e: unknown) => {

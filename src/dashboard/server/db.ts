@@ -14,6 +14,11 @@ async function ensureIndexes(d: Db) {
   await d.collection("members").createIndex({ email: 1 }, { unique: true });
   await d.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   await d.collection("sessions").createIndex({ memberId: 1 });
+  await d.collection("views").createIndex({ at: 1 }, { expireAfterSeconds: 730 * 86400 });
+  await d.collection("views").createIndex({ kind: 1, day: 1 });
+  await d.collection("chat_messages").createIndex({ threadId: 1, at: 1 });
+  await d.collection("chat_messages").createIndex({ byId: 1, at: -1 });
+  await d.collection("chat_threads").createIndex({ kind: 1, lastAt: -1 });
   await d.collection("audit").createIndex({ at: -1 });
   await d.collection("audit").createIndex({ memberId: 1, at: -1 });
   await d.collection("roles").createIndex({ key: 1 }, { unique: true });

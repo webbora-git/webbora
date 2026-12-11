@@ -61,7 +61,6 @@ function Overview() {
           </ul>
         )}
       </Card>
-      <p className="mt-4 text-sm text-taupe">Contracts and maintenance arrive in the next phase.</p>
     </>
   );
 }

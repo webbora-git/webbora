@@ -1,0 +1,170 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { db } from "../server/db";
+import { audit } from "../server/audit";
+import { clientIp, customRoles, newId, requireMember, who, type MemberDoc } from "../server/session";
+import type { ClientDoc } from "../server/records";
+import type { NotificationDoc } from "../server/reminders";
+import { isClientRole, resolveCapabilities, roleByKey } from "../lib/capabilities";
+import { CHANNELS, CHANNEL_KEYS, CLIENT_CHANNELS, handlersFor, isChannel, threadId, type Channel } from "../lib/messages";
+
+type Cur = Awaited<ReturnType<typeof requireMember>>;
+type ThreadDoc = { _id: string; kind: "board" | "dm" | "client"; clientId?: string; channel?: Channel; members?: string[]; lastAt: Date; lastText: string; lastById: string; lastByName: string };
+type MsgDoc = { _id: string; threadId: string; at: Date; byId: string; byName: string; side: "company" | "client"; text: string };
+type ReadDoc = { _id: string; memberId: string; threadId: string; readAt: Date };
+
+/** Active company members who can answer clients, with what the routing rules need. Administrators are listed separately. */
+async function staff() {
+  const d = await db(), custom = await customRoles();
+  const rows = await d.collection<MemberDoc>("members").find({ status: "active", clientId: null as never }).toArray();
+  const all = rows.filter((m) => !isClientRole(m.role));
+  const withCaps = all.map((m) => ({ m, caps: resolveCapabilities(roleByKey(m.role, custom), m.extraCaps) }));
+  return {
+    everyone: all,
+    admins: withCaps.filter((x) => x.caps.has("messages.route")).map((x) => x.m._id),
+    handlers: withCaps.filter((x) => x.caps.has("messages.clients")).map((x) => ({ id: x.m._id, role: x.m.role, routing: x.m.routing ?? null })),
+  };
+}
+/** Everyone who sees a client's message on a desk: the named or shared handlers, plus owner and administrators. */
+async function audienceFor(clientId: string, channel: Channel) {
+  const s = await staff();
+  return [...new Set([...handlersFor(s.handlers, clientId, channel), ...s.admins])];
+}
+
+type Target = { id: string; kind: ThreadDoc["kind"]; title: string; sub: string; clientId?: string; channel?: Channel; other?: { id: string; name: string } };
+/** Turns a thread key from the page into a thread this member may use, or refuses. Keys: board, dm:<member>, client:<client>:<desk> (company), desk:<desk> (client). */
+async function resolve(cur: Cur, key: string, forSend = false): Promise<Target> {
+  const d = await db();
+  if (isClientRole(cur.me.role)) {
+    const allowed = CLIENT_CHANNELS[cur.me.role] ?? [], cid = cur.member.clientId;
+    const ch = key.replace(/^desk:/, "");
+    if (!cid || !key.startsWith("desk:") || !isChannel(ch) || !allowed.includes(ch)) throw new Error("Conversation not found.");
+    return { id: threadId.client(cid, ch), kind: "client", title: `${CHANNELS[ch]} desk`, sub: "Your message reaches the Webbora team. We reply here.", clientId: cid, channel: ch };
+  }
+  if (key === "board") return { id: threadId.board, kind: "board", title: "Notice board", sub: "Everyone on the team can read and post here. Clients cannot see it." };
+  if (key.startsWith("dm:")) {
+    const other = await d.collection<MemberDoc>("members").findOne({ _id: key.slice(3), status: "active" });
+    if (!other || isClientRole(other.role) || other._id === cur.me.id) throw new Error("Conversation not found.");
+    return { id: threadId.dm(cur.me.id, other._id), kind: "dm", title: other.name, sub: "Only the two of you can read this.", other: { id: other._id, name: other.name } };
+  }
+  const m = /^client:([^:]+):(\w+)$/.exec(key);
+  if (m && isChannel(m[2]!)) {
+    const ch = m[2] as Channel, cid = m[1]!;
+    if (!cur.caps.has("messages.clients") && !cur.caps.has("messages.route")) throw new Error("You do not have permission to do this.");
+    if (!(await audienceFor(cid, ch)).includes(cur.me.id)) throw new Error("Conversation not found.");
+    const c = await d.collection<ClientDoc>("clients").findOne({ _id: cid }, { projection: { name: 1 } });
+    void forSend;
+    return { id: threadId.client(cid, ch), kind: "client", title: c?.name ?? "Client", sub: `${CHANNELS[ch]} desk`, clientId: cid, channel: ch };
+  }
+  throw new Error("Conversation not found.");
+}
+
+const unreadMap = async (memberId: string, threads: ThreadDoc[]) => {
+  const reads = new Map((await (await db()).collection<ReadDoc>("chat_reads").find({ memberId, threadId: { $in: threads.map((t) => t._id) } }).toArray()).map((r) => [r.threadId, r.readAt]));
+  return (t: ThreadDoc) => t.lastById !== memberId && (!reads.get(t._id) || reads.get(t._id)! < t.lastAt);
+};
+const prev = (t?: ThreadDoc) => (t ? { lastText: t.lastText.slice(0, 90), lastAt: t.lastAt.toISOString(), lastBy: t.lastByName } : { lastText: "", lastAt: null as string | null, lastBy: "" });
+
+/** The conversation list for the signed-in person: a company user sees the notice board, colleagues and client desks; a client sees the desks they may write to. */
+export const chatOverview = createServerFn({ method: "GET" }).handler(async () => {
+  const cur = await requireMember();
+  const d = await db(), col = d.collection<ThreadDoc>("chat_threads");
+  if (isClientRole(cur.me.role)) {
+    const allowed = CLIENT_CHANNELS[cur.me.role] ?? [], cid = cur.member.clientId;
+    if (!cid || !allowed.length) throw new Error("You do not have permission to do this.");
+    const ts = await col.find({ kind: "client", clientId: cid }).toArray(), unread = await unreadMap(cur.me.id, ts);
+    return { mode: "client" as const, desks: allowed.map((ch) => { const t = ts.find((x) => x.channel === ch); return { key: `desk:${ch}`, label: CHANNELS[ch], hint: ch === "support" ? "Help with your site or account" : ch === "business" ? "New work, quotes and plans" : "Invoices and payments", unread: t ? unread(t) : false, ...prev(t) }; }), board: null, people: [], clients: [], canRoute: false };
+  }
+  const s = await staff(), me = cur.me.id;
+  const ids = [threadId.board, ...s.everyone.filter((m) => m._id !== me).map((m) => threadId.dm(me, m._id))];
+  const base = await col.find({ _id: { $in: ids } }).toArray();
+  const cts = (await col.find({ kind: "client" }).sort({ lastAt: -1 }).limit(400).toArray());
+  const seen: ThreadDoc[] = [];
+  for (const t of cts) if (t.clientId && t.channel && (cur.caps.has("messages.route") || (cur.caps.has("messages.clients") && handlersFor(s.handlers, t.clientId, t.channel).includes(me)))) seen.push(t);
+  const unread = await unreadMap(me, [...base, ...seen]);
+  const names = new Map((await d.collection<ClientDoc>("clients").find({ _id: { $in: [...new Set(seen.map((t) => t.clientId!))] } }, { projection: { name: 1 } }).toArray()).map((c) => [c._id, c.name]));
+  const roles = await customRoles();
+  const bt = base.find((t) => t._id === threadId.board);
+  return {
+    mode: "company" as const, desks: [],
+    board: { key: "board", unread: bt ? unread(bt) : false, ...prev(bt) },
+    people: s.everyone.filter((m) => m._id !== me).map((m) => { const t = base.find((x) => x._id === threadId.dm(me, m._id)); return { key: `dm:${m._id}`, id: m._id, name: m.name, roleName: roleByKey(m.role, roles)?.name ?? m.role, unread: t ? unread(t) : false, ...prev(t) }; }).sort((a, b) => (b.lastAt ?? "").localeCompare(a.lastAt ?? "") || a.name.localeCompare(b.name)),
+    clients: seen.map((t) => ({ key: `client:${t.clientId}:${t.channel}`, clientName: names.get(t.clientId!) ?? "Client", channel: CHANNELS[t.channel!], unread: unread(t), ...prev(t) })),
+    canRoute: cur.caps.has("messages.route"),
+  };
+});
+
+/** How many conversations have something new for this person. Used for the badge in the menu. */
+export const chatUnread = createServerFn({ method: "GET" }).handler(async () => {
+  const cur = await requireMember();
+  const d = await db(), col = d.collection<ThreadDoc>("chat_threads"), me = cur.me.id;
+  let ts: ThreadDoc[];
+  if (isClientRole(cur.me.role)) ts = cur.member.clientId ? await col.find({ kind: "client", clientId: cur.member.clientId }).toArray() : [];
+  else {
+    const s = await staff();
+    ts = [...(await col.find({ $or: [{ _id: "board" }, { _id: { $regex: `^dm:.*${me}` } }] }).toArray()).filter((t) => t._id === "board" || t.members?.includes(me))];
+    for (const t of await col.find({ kind: "client" }).limit(400).toArray()) if (t.clientId && t.channel && (cur.caps.has("messages.route") || (cur.caps.has("messages.clients") && handlersFor(s.handlers, t.clientId, t.channel).includes(me)))) ts.push(t);
+  }
+  const unread = await unreadMap(me, ts);
+  return { count: ts.filter(unread).length };
+});
+
+export const chatMessages = createServerFn({ method: "GET" }).inputValidator(z.object({ key: z.string().min(1).max(120) })).handler(async ({ data }) => {
+  const cur = await requireMember();
+  const t = await resolve(cur, data.key), d = await db();
+  const rows = await d.collection<MsgDoc>("chat_messages").find({ threadId: t.id }).sort({ at: -1 }).limit(200).toArray();
+  await d.collection<ReadDoc>("chat_reads").updateOne({ _id: `${cur.me.id}|${t.id}` }, { $set: { memberId: cur.me.id, threadId: t.id, readAt: new Date() } }, { upsert: true });
+  return { title: t.title, sub: t.sub, kind: t.kind, messages: rows.reverse().map((m) => ({ id: m._id, at: m.at.toISOString(), by: m.byName, side: m.side, text: m.text, mine: m.byId === cur.me.id })) };
+});
+
+async function notify(to: string[], title: string, body: string, link: string, key: string) {
+  if (!to.length) return;
+  const col = (await db()).collection<NotificationDoc>("notifications");
+  for (const memberId of to) {
+    if (await col.findOne({ memberId, key, readAt: null })) continue; // one unread alert per conversation is enough
+    await col.insertOne({ _id: newId(), memberId, title, body: body.slice(0, 140), link, at: new Date(), readAt: null, key });
+  }
+}
+
+export const sendMessage = createServerFn({ method: "POST" }).inputValidator(z.object({ key: z.string().min(1).max(120), text: z.string().trim().min(1, "Write a message first.").max(2000) })).handler(async ({ data }) => {
+  const cur = await requireMember();
+  if (isClientRole(cur.me.role) && !(CLIENT_CHANNELS[cur.me.role] ?? []).length) throw new Error("Your sign-in can read but not write messages.");
+  const t = await resolve(cur, data.key, true), d = await db(), now = new Date();
+  if ((await d.collection<MsgDoc>("chat_messages").countDocuments({ byId: cur.me.id, at: { $gt: new Date(now.getTime() - 60_000) } })) >= 20) throw new Error("You are sending messages very fast. Wait a moment.");
+  const side = isClientRole(cur.me.role) ? "client" : "company";
+  await d.collection<MsgDoc>("chat_messages").insertOne({ _id: newId(), threadId: t.id, at: now, byId: cur.me.id, byName: cur.me.name, side, text: data.text });
+  await d.collection<ThreadDoc>("chat_threads").updateOne({ _id: t.id }, { $set: { kind: t.kind, ...(t.clientId ? { clientId: t.clientId } : {}), ...(t.channel ? { channel: t.channel } : {}), ...(t.kind === "dm" ? { members: [cur.me.id, t.other!.id] } : {}), lastAt: now, lastText: data.text, lastById: cur.me.id, lastByName: cur.me.name } }, { upsert: true });
+  await d.collection<ReadDoc>("chat_reads").updateOne({ _id: `${cur.me.id}|${t.id}` }, { $set: { memberId: cur.me.id, threadId: t.id, readAt: now } }, { upsert: true });
+  if (t.kind === "dm") await notify([t.other!.id], `Message from ${cur.me.name}`, data.text, `/dashboard/messages?c=${encodeURIComponent(`dm:${cur.me.id}`)}`, `chat|${t.id}`);
+  else if (t.kind === "client" && side === "client") {
+    const cl = await d.collection<ClientDoc>("clients").findOne({ _id: t.clientId! }, { projection: { name: 1 } });
+    await notify((await audienceFor(t.clientId!, t.channel!)).filter((x) => x !== cur.me.id), `${CHANNELS[t.channel!]} message from ${cl?.name ?? "a client"}`, data.text, `/dashboard/messages?c=${encodeURIComponent(`client:${t.clientId}:${t.channel}`)}`, `chat|${t.id}`);
+  } else if (t.kind === "client") {
+    const people = await d.collection<MemberDoc>("members").find({ clientId: t.clientId!, status: "active" }).toArray();
+    await notify(people.filter((p) => (CLIENT_CHANNELS[p.role] ?? []).includes(t.channel!)).map((p) => p._id), `Reply from Webbora (${CHANNELS[t.channel!]})`, data.text, `/dashboard/messages?c=${encodeURIComponent(`desk:${t.channel}`)}`, `chat|${t.id}`);
+  }
+  return { ok: true as const };
+});
+
+/** Owner and administrators choose which desks a person covers and which clients they answer. null means the default for their role. */
+export const getRouting = createServerFn({ method: "GET" }).inputValidator(z.object({ memberId: z.string().min(1).max(60) })).handler(async ({ data }) => {
+  await requireMember("messages.route");
+  const m = await (await db()).collection<MemberDoc>("members").findOne({ _id: data.memberId });
+  if (!m || isClientRole(m.role)) throw new Error("Member not found.");
+  const { channelsOf } = await import("../lib/messages");
+  return { channels: m.routing?.channels ?? null, clients: m.routing?.clients ?? null, effective: channelsOf(m.role, m.routing) };
+});
+export const setRouting = createServerFn({ method: "POST" }).inputValidator(z.object({ memberId: z.string().min(1).max(60), channels: z.array(z.enum(CHANNEL_KEYS as [Channel, ...Channel[]])).nullable(), clients: z.array(z.string().max(60)).max(500).nullable() })).handler(async ({ data }) => {
+  const cur = await requireMember("messages.route");
+  const d = await db(), m = await d.collection<MemberDoc>("members").findOne({ _id: data.memberId });
+  if (!m || isClientRole(m.role)) throw new Error("Member not found.");
+  if (data.clients && data.clients.length) {
+    const n = await d.collection<ClientDoc>("clients").countDocuments({ _id: { $in: data.clients } });
+    if (n !== new Set(data.clients).size) throw new Error("One of those clients does not exist.");
+  }
+  const routing = data.channels === null && data.clients === null ? null : { channels: data.channels, clients: data.clients && data.clients.length ? data.clients : null };
+  await d.collection<MemberDoc>("members").updateOne({ _id: m._id }, { $set: { routing } });
+  await audit({ member: who(cur), action: "messages.routing", target: m.email, detail: routing ? `desks ${routing.channels?.join("/") ?? "default"}; clients ${routing.clients ? routing.clients.length : "all"}` : "default", ip: clientIp() });
+  return { ok: true as const };
+});
+

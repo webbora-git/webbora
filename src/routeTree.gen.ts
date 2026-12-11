@@ -13,16 +13,19 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as HowWeWorkRouteImport } from './routes/how-we-work'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard.analytics'
 import { Route as DashboardAuditRouteImport } from './routes/dashboard.audit'
 import { Route as DashboardLoginRouteImport } from './routes/dashboard.login'
 import { Route as DashboardMaintenanceRouteImport } from './routes/dashboard.maintenance'
 import { Route as DashboardMembersRouteImport } from './routes/dashboard.members'
+import { Route as DashboardMessagesRouteImport } from './routes/dashboard.messages'
 import { Route as DashboardNotificationsRouteImport } from './routes/dashboard.notifications'
 import { Route as DashboardRenewalsRouteImport } from './routes/dashboard.renewals'
 import { Route as DashboardReportsRouteImport } from './routes/dashboard.reports'
@@ -56,6 +59,11 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HowWeWorkRoute = HowWeWorkRouteImport.update({
   id: '/how-we-work',
   path: '/how-we-work',
@@ -86,6 +94,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardAnalyticsRoute = DashboardAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardAuditRoute = DashboardAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
@@ -104,6 +117,11 @@ const DashboardMaintenanceRoute = DashboardMaintenanceRouteImport.update({
 const DashboardMembersRoute = DashboardMembersRouteImport.update({
   id: '/members',
   path: '/members',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardMessagesRoute = DashboardMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardNotificationsRoute = DashboardNotificationsRouteImport.update({
@@ -172,15 +190,18 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/docs': typeof DocsRoute
   '/how-we-work': typeof HowWeWorkRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/audit': typeof DashboardAuditRoute
   '/dashboard/login': typeof DashboardLoginRoute
   '/dashboard/maintenance': typeof DashboardMaintenanceRoute
   '/dashboard/members': typeof DashboardMembersRoute
+  '/dashboard/messages': typeof DashboardMessagesRoute
   '/dashboard/notifications': typeof DashboardNotificationsRoute
   '/dashboard/renewals': typeof DashboardRenewalsRoute
   '/dashboard/reports': typeof DashboardReportsRoute
@@ -199,15 +220,18 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/docs': typeof DocsRoute
   '/how-we-work': typeof HowWeWorkRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/audit': typeof DashboardAuditRoute
   '/dashboard/login': typeof DashboardLoginRoute
   '/dashboard/maintenance': typeof DashboardMaintenanceRoute
   '/dashboard/members': typeof DashboardMembersRoute
+  '/dashboard/messages': typeof DashboardMessagesRoute
   '/dashboard/notifications': typeof DashboardNotificationsRoute
   '/dashboard/renewals': typeof DashboardRenewalsRoute
   '/dashboard/reports': typeof DashboardReportsRoute
@@ -228,15 +252,18 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/docs': typeof DocsRoute
   '/how-we-work': typeof HowWeWorkRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/audit': typeof DashboardAuditRoute
   '/dashboard/login': typeof DashboardLoginRoute
   '/dashboard/maintenance': typeof DashboardMaintenanceRoute
   '/dashboard/members': typeof DashboardMembersRoute
+  '/dashboard/messages': typeof DashboardMessagesRoute
   '/dashboard/notifications': typeof DashboardNotificationsRoute
   '/dashboard/renewals': typeof DashboardRenewalsRoute
   '/dashboard/reports': typeof DashboardReportsRoute
@@ -258,15 +285,18 @@ export interface FileRouteTypes {
     | '/about'
     | '/contact'
     | '/dashboard'
+    | '/docs'
     | '/how-we-work'
     | '/portfolio'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
+    | '/dashboard/analytics'
     | '/dashboard/audit'
     | '/dashboard/login'
     | '/dashboard/maintenance'
     | '/dashboard/members'
+    | '/dashboard/messages'
     | '/dashboard/notifications'
     | '/dashboard/renewals'
     | '/dashboard/reports'
@@ -285,15 +315,18 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
+    | '/docs'
     | '/how-we-work'
     | '/portfolio'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
+    | '/dashboard/analytics'
     | '/dashboard/audit'
     | '/dashboard/login'
     | '/dashboard/maintenance'
     | '/dashboard/members'
+    | '/dashboard/messages'
     | '/dashboard/notifications'
     | '/dashboard/renewals'
     | '/dashboard/reports'
@@ -313,15 +346,18 @@ export interface FileRouteTypes {
     | '/about'
     | '/contact'
     | '/dashboard'
+    | '/docs'
     | '/how-we-work'
     | '/portfolio'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
+    | '/dashboard/analytics'
     | '/dashboard/audit'
     | '/dashboard/login'
     | '/dashboard/maintenance'
     | '/dashboard/members'
+    | '/dashboard/messages'
     | '/dashboard/notifications'
     | '/dashboard/renewals'
     | '/dashboard/reports'
@@ -342,6 +378,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRouteWithChildren
+  DocsRoute: typeof DocsRoute
   HowWeWorkRoute: typeof HowWeWorkRoute
   PortfolioRoute: typeof PortfolioRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -377,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/how-we-work': {
@@ -421,6 +465,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/analytics': {
+      id: '/dashboard/analytics'
+      path: '/analytics'
+      fullPath: '/dashboard/analytics'
+      preLoaderRoute: typeof DashboardAnalyticsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/audit': {
       id: '/dashboard/audit'
       path: '/audit'
@@ -447,6 +498,13 @@ declare module '@tanstack/react-router' {
       path: '/members'
       fullPath: '/dashboard/members'
       preLoaderRoute: typeof DashboardMembersRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/messages': {
+      id: '/dashboard/messages'
+      path: '/messages'
+      fullPath: '/dashboard/messages'
+      preLoaderRoute: typeof DashboardMessagesRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/notifications': {
@@ -537,10 +595,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface DashboardRouteChildren {
+  DashboardAnalyticsRoute: typeof DashboardAnalyticsRoute
   DashboardAuditRoute: typeof DashboardAuditRoute
   DashboardLoginRoute: typeof DashboardLoginRoute
   DashboardMaintenanceRoute: typeof DashboardMaintenanceRoute
   DashboardMembersRoute: typeof DashboardMembersRoute
+  DashboardMessagesRoute: typeof DashboardMessagesRoute
   DashboardNotificationsRoute: typeof DashboardNotificationsRoute
   DashboardRenewalsRoute: typeof DashboardRenewalsRoute
   DashboardReportsRoute: typeof DashboardReportsRoute
@@ -557,10 +617,12 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAnalyticsRoute: DashboardAnalyticsRoute,
   DashboardAuditRoute: DashboardAuditRoute,
   DashboardLoginRoute: DashboardLoginRoute,
   DashboardMaintenanceRoute: DashboardMaintenanceRoute,
   DashboardMembersRoute: DashboardMembersRoute,
+  DashboardMessagesRoute: DashboardMessagesRoute,
   DashboardNotificationsRoute: DashboardNotificationsRoute,
   DashboardRenewalsRoute: DashboardRenewalsRoute,
   DashboardReportsRoute: DashboardReportsRoute,
@@ -585,6 +647,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRouteWithChildren,
+  DocsRoute: DocsRoute,
   HowWeWorkRoute: HowWeWorkRoute,
   PortfolioRoute: PortfolioRoute,
   PrivacyRoute: PrivacyRoute,

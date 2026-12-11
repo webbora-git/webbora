@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Sparkles, Zap, ShieldCheck } from "lucide-react";
 import { paintings, people } from "@/lib/site-images";
-import { PageArt, SplitBtn } from "@/components/site-ui";
+import { ChatLink, PageArt, SplitBtn } from "@/components/site-ui";
 import { HeroRipples } from "@/components/HeroRipples";
 import { Bold, magnet, unmagnet } from "@/components/SiteShell";
 import { useHeroCycle } from "@/lib/hero-cycle";
@@ -38,7 +38,7 @@ function Hero() {
             </h1>
             <p key={`p${step}`} className="rise mt-5 max-w-xl text-[clamp(1rem,1.6vw,1.25rem)] text-cream/75" style={{ animationDelay: "320ms" }}>{lines[step]}</p>
             <div className="rise mt-9" style={{ animationDelay: "450ms" }}>
-              <Link to="/contact" className="btn-dark" onMouseMove={magnet} onMouseLeave={unmagnet}>Start a project<ArrowRight className="btn-arrow h-4 w-4" /></Link>
+              <ChatLink label="Start a project" className="btn-dark" onMouseMove={magnet} onMouseLeave={unmagnet}>Start a project<ArrowRight className="btn-arrow h-4 w-4" /></ChatLink>
             </div>
           </div>
           <div className="about-ai-panel rise text-left" style={{ animationDelay: "520ms" }}>
@@ -75,7 +75,7 @@ function Story() {
     <section className="mx-auto w-[var(--site-w)] max-w-full pt-[clamp(4rem,8vw,7rem)] pb-[clamp(6rem,11vw,10rem)]">
       <div className="mx-auto max-w-4xl text-center">
         <h2 className="reveal display-title text-cocoa">About us</h2>
-        <p className="reveal lede mx-auto mt-8 max-w-2xl">Webbora is a software company that works fully online. We build websites, web apps, management systems and AI tools for businesses that need software they can depend on. We started as a few engineers doing projects for local businesses in Kenya, and in {experienceYears} years we've grown to more than 200 people.</p>
+        <p className="reveal lede mx-auto mt-8 max-w-2xl">Webbora is a software company that works fully online. We build websites, web apps, integrated business management systems and AI tools for businesses that need software they can depend on. We started as a few engineers doing projects for local businesses in Kenya, and in {experienceYears} years we've grown to more than 200 people.</p>
         <p className="reveal lede mx-auto mt-6 max-w-2xl">Our engineers work from wherever they are. Every project gets its own team, and that team stays on it. Your project doesn't wait in a queue behind someone else's, and the people who start it are the ones who finish it.</p>
         <div className="reveal story-stats mt-16">
           {facts.map((f, i) => (

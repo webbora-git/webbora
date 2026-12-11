@@ -29,13 +29,13 @@ function Login() {
   return (
     <main className="grid min-h-screen place-items-center bg-surface px-4 py-10 text-ink">
       <div className="w-full max-w-md">
-        <div className="mb-6 flex items-center gap-3">
+        <div className="mb-6 flex items-center justify-center gap-3">
           <svg viewBox="0 0 32 32" aria-hidden="true" className="h-10 w-10"><rect width="32" height="32" rx="9" className="fill-foreground" /><path d="M8 11l3.6 10L16 13.5 20.4 21 24 11" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="stroke-card" /></svg>
-          <span className="text-xl font-medium">Webbora Studio</span>
+          <span className="text-xl font-medium">Webbora</span>
         </div>
         <Card>
-          <h1 className="font-display text-3xl font-medium tracking-[-0.035em]">{needsSetup ? "Create the owner account" : "Sign in"}</h1>
-          <p className="mt-2 text-sm text-taupe">{needsSetup ? "This is the first account. It can add everyone else." : "Team members and clients sign in here."}</p>
+          <h1 className="text-center font-display text-3xl font-medium tracking-[-0.035em]">{needsSetup ? "Create the owner account" : "Sign in"}</h1>
+          <p className="mt-2 text-center text-sm text-taupe">{needsSetup ? "This is the first account. It can add everyone else." : "Team members and clients sign in here."}</p>
           <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
             {needsSetup && <Field label="Your name"><input className={inputCls} value={f.name} onChange={(e) => set({ ...f, name: e.target.value })} autoComplete="name" required /></Field>}
             <Field label="Email"><input className={inputCls} type="email" value={f.email} onChange={(e) => set({ ...f, email: e.target.value })} autoComplete="username" required /></Field>

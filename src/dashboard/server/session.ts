@@ -5,9 +5,9 @@ import { newToken, sha256 } from "./security";
 import { audit } from "./audit";
 import { BUILTIN_ROLES, resolveCapabilities, roleByKey, type Capability, type RoleDef } from "../lib/capabilities";
 
-export type MemberDoc = { _id: string; email: string; name: string; role: string; extraCaps: string[]; passwordHash: string; mustChangePassword: boolean; totp: { secret: string; enabled: boolean; recovery: string[] } | null; status: "active" | "suspended"; clientId: string | null; createdAt: Date; lastSignInAt: Date | null; failedAttempts: number; lockedUntil: Date | null };
+export type MemberDoc = { _id: string; email: string; name: string; role: string; extraCaps: string[]; passwordHash: string; mustChangePassword: boolean; twoFaRemindAt?: Date | null; routing?: { channels: string[] | null; clients: string[] | null } | null; totp: { secret: string; enabled: boolean; recovery: string[] } | null; status: "active" | "suspended"; clientId: string | null; createdAt: Date; lastSignInAt: Date | null; failedAttempts: number; lockedUntil: Date | null };
 export type SessionDoc = { _id: string; memberId: string; createdAt: Date; expiresAt: Date; ip: string; ua: string; recentAuthAt: Date };
-export type Me = { id: string; email: string; name: string; role: string; roleName: string; scope: string; caps: Capability[]; needs2fa: boolean; twoFactor: boolean; mustChangePassword: boolean };
+export type Me = { id: string; email: string; name: string; role: string; roleName: string; scope: string; caps: Capability[]; needs2fa: boolean; twoFactor: boolean; mustChangePassword: boolean; remind2fa: boolean };
 
 const COOKIE = "studio_session";
 export const SESSION_HOURS = 12;
@@ -47,7 +47,7 @@ export async function currentMember() {
   if (!m || m.status !== "active") return null;
   const role = roleByKey(m.role, await customRoles());
   const caps = resolveCapabilities(role, m.extraCaps);
-  const me: Me = { id: m._id, email: m.email, name: m.name, role: m.role, roleName: role?.name ?? m.role, scope: role?.scope ?? "own", caps: [...caps], needs2fa: !!role?.require2fa && !m.totp?.enabled, twoFactor: !!m.totp?.enabled, mustChangePassword: m.mustChangePassword };
+  const me: Me = { id: m._id, email: m.email, name: m.name, role: m.role, roleName: role?.name ?? m.role, scope: role?.scope ?? "own", caps: [...caps], needs2fa: !!role?.require2fa && !m.totp?.enabled, twoFactor: !!m.totp?.enabled, mustChangePassword: m.mustChangePassword, remind2fa: !m.totp?.enabled && (!m.twoFaRemindAt || m.twoFaRemindAt <= new Date()) };
   return { me, member: m, session: s, caps, role };
 }
 
