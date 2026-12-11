@@ -26,6 +26,13 @@ export const Route = createFileRoute("/dashboard")({
     if (info.me.mustChangePassword && path !== "/dashboard/security") throw redirect({ to: "/dashboard/security" });
     return { me: info.me, needsSetup: false };
   },
+  errorComponent: ({ error }) => (
+    <div className="mx-auto max-w-md p-8 text-center">
+      <h1 className="text-lg font-bold">The dashboard could not start</h1>
+      <p className="mt-2 text-sm text-gray-600">{error instanceof Error && error.message ? error.message : "Something went wrong."}</p>
+      <p className="mt-4 text-sm"><a className="underline" href="/health">Check the connection</a> · <a className="underline" href="/">Go home</a></p>
+    </div>
+  ),
   component: DashboardLayout,
 });
 

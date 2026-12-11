@@ -5,7 +5,7 @@ export async function db(): Promise<Db> {
   const uri = process.env["MONGODB_URI"] ?? "mongodb://127.0.0.1:27017";
   client ??= new MongoClient(uri).connect();
   const d = (await client).db(process.env["MONGODB_DB"] ?? "studio");
-  indexesReady ??= ensureIndexes(d);
+  indexesReady ??= ensureIndexes(d).catch((e) => { console.error("Index set-up failed, continuing:", e instanceof Error ? e.message : e); });
   await indexesReady;
   return d;
 }
