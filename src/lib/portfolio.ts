@@ -23,10 +23,10 @@ export const featured: CaseStudy[] = [
     tags: ["House listings", "Map search", "Verified agents"],
   },
   {
-    name: "IBMS", kind: "Integrated business management system", url: null, img: products.systems,
-    lead: "An integrated business management system that keeps stock, sales, staff, customers and payments in one place, with M-Pesa built in.",
-    detail: "Most small and mid-sized businesses run on a notebook for sales, a spreadsheet for stock, WhatsApp for orders and Excel for accounts, and none of them agree with each other. IBMS brings those into one system. Staff record sales and stock movements as they happen, customers and suppliers have their own records, payments come in through M-Pesa and are matched to the right invoice, and the owner sees how the business is doing from one dashboard without calling three different people. Every person signs in with their own role, so a cashier sees the till and a manager sees the reports, and every change is logged.",
-    tags: ["Stock control", "Sales & invoices", "Roles & reports"],
+    name: "IBMS", kind: "Integrated business management system", url: null, docsUrl: "/docs", img: products.systems,
+    lead: "One system for the whole customer side of a business: clients, renewals, invoices and payments, contracts signed online, maintenance and team messaging.",
+    detail: "Agencies, service firms and growing companies usually run on contacts in a phone, deadlines in someone's head, invoices in Excel and decisions in WhatsApp groups. IBMS brings those into one private system. Every customer has one record with their people, projects, renewals and files. Reminders come before anything expires. Invoices and payments are kept in Kenya shillings, contracts are split into phases and signed online, and customers have their own login where they see their invoices, contracts and shared files and message the right desk. The team has a notice board and private messages, roles decide who sees what, every sensitive action is written to an audit log, and it installs on a phone like an app. The full guide is in the documentation.",
+    tags: ["Clients & renewals", "Billing & contracts", "Client portal & messages"],
   },
   {
     name: "Midnight News", kind: "News platform", url: "https://www.themidnightnews.com", img: featuredWork.midnight,
@@ -39,12 +39,6 @@ export const featured: CaseStudy[] = [
     lead: "An online showroom for Elite Wood Furniture, a solid wood furniture showroom on Thika Road in Ruiru, with an inventory and analytics dashboard behind it.",
     detail: "Walk into the Elite Wood showroom and you see dining sets in mahogany and mvule, deep velvet sofas, carved coffee tables and full bedroom sets, all made by hand. They wanted customers to get that same feeling from their phones. We built an online showroom where people browse every piece by room, see the wood, fabric and sizes up close, ask a question or reserve a piece, and pay online. Behind it sits an inventory and analytics dashboard, so the team always knows what is on the floor, what is in the workshop and what is selling.",
     tags: ["E-commerce", "Inventory management", "Analytics dashboard"],
-  },
-  {
-    name: "Webbora", kind: "Client management dashboard", url: null, docsUrl: "/docs", img: products.webapps,
-    lead: "The dashboard we run Webbora on: clients, renewals, billing, contracts, maintenance and messages in one private place.",
-    detail: "We built our own client management system because we needed it ourselves. It keeps every client with their domains, hosting and plans, reminds us before anything expires, issues invoices in Kenya shillings, drafts and signs contracts online, tracks maintenance, and gives clients a login where they see their own records and message the team. Staff get roles and permissions, an audit log records every sensitive change, and the whole thing installs on a phone like an app.",
-    tags: ["Clients & renewals", "Billing & contracts", "Roles & messages"],
   },
 ];
 

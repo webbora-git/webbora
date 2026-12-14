@@ -78,7 +78,7 @@ export function PageHero({ img, title, description, cta, children }: { img: Site
     <section className="page-hero home-style-hero">
       <PageArt img={img} />
       <HeroRipples />
-      <div className="page-hero-body relative mx-auto w-[var(--site-w)] max-w-full pb-16 text-center text-cream">
+      <div className="page-hero-body relative mx-auto w-[var(--site-w)] max-w-full pb-16 text-center text-on-dark">
         <h1 className="hero-title rise mx-auto max-w-6xl">{title}</h1>
         <div className="hero-description rise mx-auto mt-5 max-w-3xl">{description}</div>
         {cta && <div className="rise mt-10"><ChatLink label={cta} className="btn-dark">{cta}<ArrowRight className="btn-arrow h-4 w-4" /></ChatLink></div>}

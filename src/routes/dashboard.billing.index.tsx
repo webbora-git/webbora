@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { Select } from "@/dashboard/components/overlay";
 import { useState } from "react";
 import { listClients } from "@/dashboard/api/clients.functions";
 import { listInvoices, saveDraft } from "@/dashboard/api/billing.functions";
@@ -41,7 +42,7 @@ function Billing() {
         <Card className="mb-3">
           <form className="grid gap-4" onSubmit={save}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Client"><select className={inputCls} required value={clientId} onChange={(e) => setClientId(e.target.value)}>{d.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+              <Field label="Client"><Select className={inputCls} required value={clientId} onChange={(e) => setClientId(e.target.value)}>{d.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
               <Field label="Due on"><input type="date" className={inputCls} required value={dueOn} onChange={(e) => setDueOn(e.target.value)} /></Field>
             </div>
             <fieldset className="grid gap-3"><legend className="mb-1 text-sm font-semibold">Items</legend>

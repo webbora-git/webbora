@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { BRAND } from "@/lib/brand";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatMessages, chatOverview, listEnquiries, sendMessage, setEnquiryStatus } from "@/dashboard/api/messages.functions";
 import { splitLinks } from "@/dashboard/lib/messages";
@@ -63,7 +64,7 @@ function Messages() {
       {!isClient && (
         <div role="tablist" aria-label="Message lists" className="mb-3 flex flex-wrap gap-2">
           {(([["board", "Notice board"], ["team", "Team"], ["clients", "Client desks"], ...(enq ? [["web", "Website enquiries"]] : [])]) as ["board" | "team" | "clients" | "web", string][]).map(([t, l]) => (
-            <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => { setTab(t); setFilter(""); if (t === "board") open("board"); if (t === "web") { setKey(null); loadEnq(); } }} className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold ${tab === t ? "bg-ink text-cream" : "bg-surface ring-1 ring-ink/10"}`}>{l}{unreadIn(t) && <span className="size-2 rounded-full bg-[#fbbf24]" aria-label="New messages" />}</button>
+            <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => { setTab(t); setFilter(""); if (t === "board") open("board"); if (t === "web") { setKey(null); loadEnq(); } }} className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold ${tab === t ? "bg-ink text-cream" : "bg-surface ring-1 ring-ink/10"}`}>{l}{unreadIn(t) && <span className="size-2 rounded-full bg-alert" aria-label="New messages" />}</button>
           ))}
         </div>
       )}
@@ -74,7 +75,7 @@ function Messages() {
             <ul className="divide-y divide-ink/5">
               {enq.map((e) => (
                 <li key={e.id} className="space-y-1 py-3 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{e.name || "Visitor"} <span className="font-normal text-taupe">· {e.desk} · {when(e.at)}</span></p><span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${e.status === "new" ? "bg-amber-100 text-amber-900" : "bg-ink/[0.06] text-taupe"}`}>{e.status === "new" ? "New" : `Done${e.doneBy ? ` by ${e.doneBy}` : ""}`}</span></div>
+                  <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{e.name || "Visitor"} <span className="font-normal text-taupe">· {e.desk} · {when(e.at)}</span></p><span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${e.status === "new" ? "bg-warn-bg text-warn-ink" : "bg-ink/[0.06] text-taupe"}`}>{e.status === "new" ? "New" : `Done${e.doneBy ? ` by ${e.doneBy}` : ""}`}</span></div>
                   <p className="whitespace-pre-wrap break-words">{e.message}</p>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <span className="select-all rounded-lg bg-surface px-2.5 py-1 font-mono text-xs">{e.contact}</span>
@@ -89,7 +90,7 @@ function Messages() {
       ) : (
       <div className="grid gap-3 lg:grid-cols-[20rem_1fr]">
         <Card className={`${key && "max-lg:hidden"} min-w-0`}>
-          {isClient && <p className="mb-3 text-sm text-taupe">Choose who you want to write to. Your message reaches the Webbora team and we reply here.</p>}
+          {isClient && <p className="mb-3 text-sm text-taupe">Choose who you want to write to. Your message reaches the {BRAND} team and we reply here.</p>}
           {!isClient && tab !== "board" && <input aria-label="Search" placeholder={tab === "team" ? "Search people" : "Search clients"} className={`${inputCls} mb-3`} value={filter} onChange={(e) => setFilter(e.target.value)} />}
           {rows.length === 0 ? <p className="text-sm text-taupe">{tab === "clients" ? "No client messages for you yet." : "Nobody here yet."}</p> : (
             <ul className="space-y-1">

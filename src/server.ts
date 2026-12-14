@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { inspectRequest, cacheControlFor, SECURITY_HEADERS } from "./lib/protection";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -47,12 +48,30 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
+function withProtectionHeaders(request: Request, response: Response): Response {
+  const res = new Response(response.body, response);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!res.headers.has(k)) res.headers.set(k, v);
+  const path = new URL(request.url).pathname;
+  if (res.status === 200 && request.method === "GET" && !res.headers.has("cache-control") && !res.headers.has("set-cookie")) {
+    const cc = cacheControlFor(path, res.headers.get("content-type") ?? "");
+    if (cc) res.headers.set("cache-control", cc);
+  }
+  if (/^\/(dashboard|health)/.test(path)) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return res;
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const verdict = inspectRequest(request);
+    if (verdict.action === "block") {
+      const headers: Record<string, string> = { "content-type": "text/plain; charset=utf-8", ...SECURITY_HEADERS };
+      if (verdict.retryAfter) headers["retry-after"] = String(verdict.retryAfter);
+      return new Response(verdict.status === 429 ? "Too many requests. Please wait a moment." : "Not found", { status: verdict.status, headers });
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return withProtectionHeaders(request, await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

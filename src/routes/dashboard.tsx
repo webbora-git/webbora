@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { BRAND } from "@/lib/brand";
 import { sessionInfo } from "@/dashboard/api/auth.functions";
 import { Shell } from "@/dashboard/components/Shell";
 
@@ -7,9 +8,9 @@ export const Route = createFileRoute("/dashboard")({
   // Only the dashboard is an installable app: the manifest and icons are linked here, never on the company site.
   head: () => ({
     meta: [
-      { title: "Webbora" }, { name: "robots", content: "noindex, nofollow" }, { name: "theme-color", content: "#f3f0ea" }, { name: "color-scheme", content: "light" },
+      { title: BRAND }, { name: "robots", content: "noindex, nofollow" }, { name: "theme-color", content: "oklch(0.955 0.007 80)", media: "(prefers-color-scheme: light)" }, { name: "theme-color", content: "oklch(0.175 0.006 70)", media: "(prefers-color-scheme: dark)" }, { name: "color-scheme", content: "light dark" },
       { name: "apple-mobile-web-app-capable", content: "yes" }, { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "Webbora" }, { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-title", content: BRAND }, { name: "apple-mobile-web-app-status-bar-style", content: "default" },
     ],
     links: [
       { rel: "manifest", href: "/dashboard.webmanifest", type: "application/manifest+json" },
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/dashboard")({
   errorComponent: ({ error }) => (
     <div className="mx-auto max-w-md p-8 text-center">
       <h1 className="text-lg font-bold">The dashboard could not start</h1>
-      <p className="mt-2 text-sm text-gray-600">{error instanceof Error && error.message ? error.message : "Something went wrong."}</p>
+      <p className="mt-2 text-sm text-taupe">{error instanceof Error && error.message ? error.message : "Something went wrong."}</p>
       <p className="mt-4 text-sm"><a className="underline" href="/health">Check the connection</a> · <a className="underline" href="/">Go home</a></p>
     </div>
   ),

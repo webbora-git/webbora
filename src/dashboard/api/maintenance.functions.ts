@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { notifCol } from "../server/push";
 import { z } from "zod";
 import { db } from "../server/db";
 import { audit } from "../server/audit";
@@ -68,7 +69,7 @@ export const createWork = createServerFn({ method: "POST" }).inputValidator(shap
 
 async function tell(clientId: string, title: string, body: string) {
   const d = await db(), to = await d.collection<MemberDoc>("members").find({ clientId, status: "active" }).toArray();
-  if (to.length) await d.collection<NotificationDoc>("notifications").insertMany(to.map((m) => ({ _id: newId(), memberId: m._id, title, body, link: "/dashboard/maintenance", at: new Date(), readAt: null, key: `work|${Date.now()}` })));
+  if (to.length) await notifCol(d).insertMany(to.map((m) => ({ _id: newId(), memberId: m._id, title, body, link: "/dashboard/maintenance", at: new Date(), readAt: null, key: `work|${Date.now()}` })));
 }
 
 /** Move an entry along and add a note. Closing it records the day it finished. Shared entries tell the client. */

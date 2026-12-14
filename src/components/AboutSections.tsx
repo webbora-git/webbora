@@ -28,7 +28,7 @@ function Hero() {
     <section className="page-hero home-style-hero about-hero">
       <PageArt img={paintings.studio} />
       <HeroRipples />
-      <div className="page-hero-body about-hero-body relative mx-auto w-[var(--site-w)] max-w-full pb-6 text-cream sm:pb-8 lg:pb-10">
+      <div className="page-hero-body about-hero-body relative mx-auto w-[var(--site-w)] max-w-full pb-6 text-on-dark sm:pb-8 lg:pb-10">
         <div className="grid items-end gap-12 lg:grid-cols-[1.25fr_1fr]">
           <div className="text-left">
             <span className="chip-dark rise"><Sparkles className="h-3.5 w-3.5" />About Webbora</span>
@@ -36,7 +36,7 @@ function Hero() {
               <span key={`a${step}`} className="rise block" style={{ animationDelay: "50ms" }}>{titles[step]?.[0]}</span>
               <span key={`b${step}`} className="rise block" style={{ animationDelay: "180ms" }}>{step === 0 ? <span className="text-cocoa-hero">{titles[step]?.[1]}</span> : titles[step]?.[1]}</span>
             </h1>
-            <p key={`p${step}`} className="rise mt-5 max-w-xl text-[clamp(1rem,1.6vw,1.25rem)] text-cream/75" style={{ animationDelay: "320ms" }}>{lines[step]}</p>
+            <p key={`p${step}`} className="rise mt-5 max-w-xl text-[clamp(1rem,1.6vw,1.25rem)] text-on-dark/75" style={{ animationDelay: "320ms" }}>{lines[step]}</p>
             <div className="rise mt-9" style={{ animationDelay: "450ms" }}>
               <ChatLink label="Start a project" className="btn-dark" onMouseMove={magnet} onMouseLeave={unmagnet}>Start a project<ArrowRight className="btn-arrow h-4 w-4" /></ChatLink>
             </div>
@@ -51,7 +51,7 @@ function Hero() {
               ].map(({ I, t, d }) => (
                 <li key={t} className="flex gap-3.5">
                   <span className="about-ai-icon"><I className="h-4 w-4" /></span>
-                  <span><span className="block font-semibold">{t}</span><span className="block text-sm text-cream/70">{d}</span></span>
+                  <span><span className="block font-semibold">{t}</span><span className="block text-sm text-on-dark/70">{d}</span></span>
                 </li>
               ))}
             </ul>

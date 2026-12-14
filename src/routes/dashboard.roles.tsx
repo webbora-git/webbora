@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { Select } from "@/dashboard/components/overlay";
 import { useState } from "react";
 import { deleteRole, listRoles, saveRole } from "@/dashboard/api/admin.functions";
 import { CAPABILITIES, type Capability, type Scope } from "@/dashboard/lib/capabilities";
@@ -28,7 +29,7 @@ function Roles() {
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void act(() => saveRole({ data: draft })).then((ok) => ok && setDraft(null)); }}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Role name"><input className={inputCls} required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field>
-              <Field label="Reaches"><select className={inputCls} value={draft.scope} onChange={(e) => setDraft({ ...draft, scope: e.target.value as Scope })}>{(Object.keys(SCOPE) as Scope[]).map((s) => <option key={s} value={s}>{SCOPE[s]}</option>)}</select></Field>
+              <Field label="Reaches"><Select className={inputCls} value={draft.scope} onChange={(e) => setDraft({ ...draft, scope: e.target.value as Scope })}>{(Object.keys(SCOPE) as Scope[]).map((s) => <option key={s} value={s}>{SCOPE[s]}</option>)}</Select></Field>
               <div className="sm:col-span-2"><Field label="What this role is for"><input className={inputCls} value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} /></Field></div>
             </div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.require2fa} onChange={(e) => setDraft({ ...draft, require2fa: e.target.checked })} />Require two-factor sign-in</label>

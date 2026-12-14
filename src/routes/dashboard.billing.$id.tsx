@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { Select } from "@/dashboard/components/overlay";
 import { useState } from "react";
 import { getInvoice, issueInvoice, recordPayment, refundPayment, voidInvoice } from "@/dashboard/api/billing.functions";
 import { METHODS, formatKes, parseKes, toInput, type Method } from "@/dashboard/lib/money";
@@ -35,7 +36,7 @@ function InvoicePage() {
     <form className="mt-3 grid gap-3 rounded-xl bg-surface p-4 sm:grid-cols-2" onSubmit={submitMove(kind)}>
       <Field label="Amount in KES" hint={kind === "pay" ? `Balance is ${formatKes(inv.balance)}.` : `Up to ${formatKes(inv.paid)} can be refunded.`}><input className={inputCls} inputMode="decimal" required value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
       <Field label="Date"><input type="date" className={inputCls} required max={today()} value={f.paidOn} onChange={(e) => setF({ ...f, paidOn: e.target.value })} /></Field>
-      <Field label="Method"><select className={inputCls} value={f.method} onChange={(e) => setF({ ...f, method: e.target.value as Method })}>{Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+      <Field label="Method"><Select className={inputCls} value={f.method} onChange={(e) => setF({ ...f, method: e.target.value as Method })}>{Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
       <Field label="Reference" hint="M-Pesa code, bank slip or cheque number."><input className={inputCls} value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></Field>
       <div className="sm:col-span-2"><Field label={kind === "refund" ? "Why is this being refunded?" : "Note"}><input className={inputCls} required={kind === "refund"} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field></div>
       <div className="sm:col-span-2"><Btn type="submit">{kind === "pay" ? "Record payment" : "Record refund"}</Btn></div>
@@ -78,7 +79,7 @@ function InvoicePage() {
       <Card className="mt-3">
         <h2 className="mb-2 text-lg font-medium">Payments</h2>
         {payments.length === 0 ? <p className="text-sm text-taupe">No payments yet.</p> : (
-          <ul className="divide-y divide-ink/5">{payments.map((p) => <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-sm"><span className="min-w-0 break-words"><b className="font-medium">{p.kind === "refund" ? "Refund" : "Payment"}</b> <span className="text-taupe">{niceDate(p.paidOn)} · {p.methodLabel}{p.reference ? ` · ${p.reference}` : ""} · {p.byName}{p.note ? ` · ${p.note}` : ""}</span></span><span className={`font-semibold tabular-nums ${p.kind === "refund" ? "text-[#b42318]" : ""}`}>{p.kind === "refund" ? "-" : ""}{formatKes(p.amount)}</span></li>)}</ul>
+          <ul className="divide-y divide-ink/5">{payments.map((p) => <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-sm"><span className="min-w-0 break-words"><b className="font-medium">{p.kind === "refund" ? "Refund" : "Payment"}</b> <span className="text-taupe">{niceDate(p.paidOn)} · {p.methodLabel}{p.reference ? ` · ${p.reference}` : ""} · {p.byName}{p.note ? ` · ${p.note}` : ""}</span></span><span className={`font-semibold tabular-nums ${p.kind === "refund" ? "text-danger" : ""}`}>{p.kind === "refund" ? "-" : ""}{formatKes(p.amount)}</span></li>)}</ul>
         )}
       </Card>
       {inv.status === "draft" && canDelete && <DeletePanel kind="invoice" recordId={inv.id} name={`Draft invoice ${inv.dueOn} ${(inv.total / 100).toFixed(2)}`} setErr={() => {}} onGone={() => router.navigate({ to: "/dashboard/billing" })} />}

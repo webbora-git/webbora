@@ -8,6 +8,12 @@ import { currentMember, requireMember, startSession, endSession, revokeMemberSes
 const email = z.string().trim().toLowerCase().email().max(200);
 const MAX_FAILS = 5, LOCK_MIN = 15;
 
+/** For the public site: is someone signed in? Returns nothing but a yes/no and a first name. */
+export const dashboardHint = createServerFn({ method: "GET" }).handler(async () => {
+  const cur = await currentMember();
+  return cur ? { signedIn: true as const, name: cur.me.name.split(" ")[0] ?? "" } : { signedIn: false as const };
+});
+
 /** Who is signed in (or null), and whether the first owner still has to be created. */
 export const sessionInfo = createServerFn({ method: "GET" }).handler(async () => {
   const d = await db();

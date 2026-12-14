@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { notifCol } from "./push";
 import { newId, customRoles, type MemberDoc } from "./session";
 import { BUILTIN_ROLES, isClientRole, resolveCapabilities, type Capability } from "../lib/capabilities";
 import { KINDS, daysLeft, dueReminder, todayNairobi, when, type Kind } from "../lib/renewals";
@@ -62,7 +63,7 @@ export async function runReminders(force = false) {
       return admin || (sees && mine);
     });
     if (!to.length) continue;
-    await d.collection<NotificationDoc>("notifications").insertMany(to.map((m) => ({ _id: newId(), memberId: m._id, title, body, link: isClientRole(m.role) ? "/dashboard" : "/dashboard/renewals", at: new Date(), readAt: null, key: `${r._id}|${r.expiresOn}|${next.fire}` })));
+    await notifCol(d).insertMany(to.map((m) => ({ _id: newId(), memberId: m._id, title, body, link: isClientRole(m.role) ? "/dashboard" : "/dashboard/renewals", at: new Date(), readAt: null, key: `${r._id}|${r.expiresOn}|${next.fire}` })));
     made += to.length;
   }
   return made;
@@ -99,7 +100,7 @@ async function overdueInvoices(today: string) {
       return (m.role === "owner" || m.role === "administrator" || resolveCapabilities(role, m.extraCaps).has("billing.view")) && (m.role === "owner" || m.role === "administrator" || mine);
     });
     if (!to.length) continue;
-    await d.collection<NotificationDoc>("notifications").insertMany(to.map((m) => ({ _id: newId(), memberId: m._id, title, body, link: "/dashboard/billing", at: new Date(), readAt: null, key: `inv|${inv._id}|${inv.dueOn}` })));
+    await notifCol(d).insertMany(to.map((m) => ({ _id: newId(), memberId: m._id, title, body, link: "/dashboard/billing", at: new Date(), readAt: null, key: `inv|${inv._id}|${inv.dueOn}` })));
     made += to.length;
   }
   return made;

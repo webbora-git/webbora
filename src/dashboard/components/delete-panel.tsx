@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { confirmDelete, nameDelete, requestDelete } from "../api/delete.functions";
-import { Btn, Card, Field, Notice, inputCls, message } from "./ui";
+import { Btn, Card, Field, Notice, PasswordInput, inputCls, message } from "./ui";
 
 const WORD = { contract: "contract", client: "client", invoice: "draft invoice" } as const;
 
@@ -21,7 +21,7 @@ export function DeletePanel({ kind, recordId, name, setErr, onGone }: { kind: ke
         </form>
       ) : (
         <form className="mt-3 grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => { await confirmDelete({ data: { requestId: rid, password: pw } }); await onGone(); }); }}>
-          <Field label="Your password"><input type="password" className={inputCls} required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+          <Field label="Your password"><PasswordInput className={inputCls} required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
           <div className="flex gap-2"><Btn type="submit" tone="danger">Delete for good</Btn><Btn tone="light" type="button" onClick={() => setStep(0)}>Cancel</Btn></div>
         </form>
       )}

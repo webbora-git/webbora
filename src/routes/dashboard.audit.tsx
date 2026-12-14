@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Select } from "@/dashboard/components/overlay";
 import { useState } from "react";
 import { auditLog } from "@/dashboard/api/admin.functions";
 import { Btn, Card, Chip, PageTitle, inputCls, message, when } from "@/dashboard/components/ui";
@@ -17,12 +18,12 @@ function Audit() {
   return (
     <>
       <PageTitle title="Audit log">
-        <select aria-label="Filter by kind of action" className={`${inputCls} !w-auto`} value={filter} onChange={(e) => { setFilter(e.target.value); void load(true, e.target.value); }}>
+        <Select aria-label="Filter by kind of action" className={`${inputCls} !w-auto`} value={filter} onChange={(e) => { setFilter(e.target.value); void load(true, e.target.value); }}>
           <option value="">Everything</option><option value="auth">Sign-ins and passwords</option><option value="member">Members</option><option value="role">Roles</option><option value="settings">Settings</option><option value="access">Denied attempts</option>
-        </select>
+        </Select>
       </PageTitle>
       <p className="mb-4 max-w-2xl text-sm text-taupe">Every sensitive action is recorded here. Entries can be read but never edited or deleted.</p>
-      {err && <p role="alert" className="mb-3 text-sm text-[oklch(0.45_0.17_25)]">{err}</p>}
+      {err && <p role="alert" className="mb-3 text-sm text-bad-ink">{err}</p>}
       <Card className="!p-0">
         {rows.length === 0 ? <p className="p-6 text-sm text-taupe">Nothing recorded for this filter.</p> : (
           <ul className="divide-y divide-ink/5">

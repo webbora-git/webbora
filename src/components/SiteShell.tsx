@@ -1,4 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { ThemeToggle } from "@/lib/theme";
+import { dashboardHint } from "@/dashboard/api/auth.functions";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ArrowRight, ArrowUp, ChevronRight, Mail, X } from "lucide-react";
 import { ContactDock } from "@/components/ContactDock";
@@ -63,6 +65,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
   }, [pathname]);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [inDash, setInDash] = useState(false);
+  useEffect(() => {
+    // The marker cookie is set at sign-in. Without it nobody is signed in, so no request is made.
+    if (typeof document === "undefined" || !/(?:^|; )studio_in=1/.test(document.cookie)) return;
+    let live = true;
+    dashboardHint().then((r) => { if (live) setInDash(r.signedIn); if (!r.signedIn) document.cookie = "studio_in=; Max-Age=0; path=/"; }).catch(() => undefined);
+    return () => { live = false; };
+  }, [pathname]);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 24);
@@ -115,6 +125,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
             {navItems.map((n) => (<NavLink key={n.l} n={n} className="nav-link"><Bold t={n.l} /></NavLink>))}
           </nav>
           <div className="flex items-center justify-end gap-1">
+            <ThemeToggle />
+            {inDash && <Link to="/dashboard" className="btn-light btn-compact nav-contact ml-2">Dashboard</Link>}
             <Link to="/contact" className="btn-dark btn-compact nav-contact ml-2" onMouseMove={magnet} onMouseLeave={unmagnet}>Contact us<ArrowRight className="btn-arrow h-4 w-4" /></Link>
             <SiteButton
               type="button"
@@ -139,6 +151,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="mt-2 flex items-center justify-end gap-3 border-t border-foreground/10 px-1 pt-3">
+            {inDash && <Link to="/dashboard" className="btn-light btn-compact" onClick={() => setMenuOpen(false)}>Dashboard</Link>}
             <Link to="/contact" search={{ msg: contextMessage(pathname, "Contact us") }} className="btn-dark btn-compact" onClick={() => setMenuOpen(false)}>Contact us</Link>
           </div>
         </div>

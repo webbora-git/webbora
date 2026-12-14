@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { notifCol } from "../server/push";
 import { z } from "zod";
 import { db } from "../server/db";
 import { audit } from "../server/audit";
@@ -126,15 +127,15 @@ export const chatMessages = createServerFn({ method: "GET" }).inputValidator(z.o
 
 async function notify(to: string[], title: string, body: string, link: string, key: string) {
   if (!to.length) return;
-  const col = (await db()).collection<NotificationDoc>("notifications");
+  const col = notifCol(await db()), find = (await db()).collection<NotificationDoc>("notifications");
   for (const memberId of to) {
-    if (await col.findOne({ memberId, key, readAt: null })) continue; // one unread alert per conversation is enough
+    if (await find.findOne({ memberId, key, readAt: null })) continue; // one unread alert per conversation is enough
     await col.insertOne({ _id: newId(), memberId, title, body: body.slice(0, 140), link, at: new Date(), readAt: null, key });
   }
 }
 
-export const sendMessage = createServerFn({ method: "POST" }).inputValidator(z.object({ key: z.string().min(1).max(120), text: z.string().trim().min(1, "Write a message first.").max(2000) })).handler(async ({ data }) => {
-  const cur = await requireMember();
+async function deliver(cur: Awaited<ReturnType<typeof requireMember>>, key: string, text: string) {
+  const data = { key, text };
   if (isClientRole(cur.me.role) && !(CLIENT_CHANNELS[cur.me.role] ?? []).length) throw new Error("Your sign-in can read but not write messages.");
   const t = await resolve(cur, data.key, true), d = await db(), now = new Date();
   if ((await d.collection<MsgDoc>("chat_messages").countDocuments({ byId: cur.me.id, at: { $gt: new Date(now.getTime() - 60_000) } })) >= 20) throw new Error("You are sending messages very fast. Wait a moment.");
@@ -151,7 +152,8 @@ export const sendMessage = createServerFn({ method: "POST" }).inputValidator(z.o
     await notify(people.filter((p) => (CLIENT_CHANNELS[p.role] ?? []).includes(t.channel!)).map((p) => p._id), `Reply from Webbora (${CHANNELS[t.channel!]})`, data.text, `/dashboard/messages?c=${encodeURIComponent(`desk:${t.channel}`)}`, `chat|${t.id}`);
   }
   return { ok: true as const };
-});
+}
+export const sendMessage = createServerFn({ method: "POST" }).inputValidator(z.object({ key: z.string().min(1).max(120), text: z.string().trim().min(1, "Write a message first.").max(2000) })).handler(async ({ data }) => deliver(await requireMember(), data.key, data.text));
 
 /** Owner and administrators choose which desks a person covers and which clients they answer. null means the default for their role. */
 export const getRouting = createServerFn({ method: "GET" }).inputValidator(z.object({ memberId: z.string().min(1).max(60) })).handler(async ({ data }) => {
@@ -220,3 +222,26 @@ export const setEnquiryStatus = createServerFn({ method: "POST" }).inputValidato
   await col.updateOne({ _id: e._id }, { $set: data.status === "done" ? { status: "done", doneBy: cur.me.name, doneAt: new Date() } : { status: "new", doneBy: null, doneAt: null } });
   return { ok: true as const };
 });
+
+
+/** Give people access to a client and tell them about it: a direct message to each (and optionally the notice board) with a link to the record. */
+export const shareClient = createServerFn({ method: "POST" }).inputValidator(z.object({
+  clientId: z.string().min(1).max(60), memberIds: z.array(z.string().max(60)).max(30), toBoard: z.boolean().default(false), note: z.string().trim().max(600).default(""), projectName: z.string().trim().max(120).default(""),
+})).handler(async ({ data }) => {
+  const cur = await requireMember("clients.edit");
+  return doShare(cur, data);
+});
+
+async function doShare(cur: Awaited<ReturnType<typeof requireMember>>, data: { clientId: string; memberIds: string[]; toBoard: boolean; note: string; projectName: string }) {
+  const { clientFor } = await import("../server/records");
+  const c = await clientFor(cur, data.clientId), d = await db();
+  const people = (await d.collection<MemberDoc>("members").find({ _id: { $in: data.memberIds }, status: "active" }).toArray()).filter((m) => !isClientRole(m.role));
+  if (people.length) await d.collection<ClientDoc>("clients").updateOne({ _id: c._id }, { $addToSet: { assignedTo: { $each: people.map((m) => m._id) } }, $set: { updatedAt: new Date() } });
+  const host = getRequestHeader("x-forwarded-host") ?? getRequestHeader("host") ?? "", link = host ? `https://${host}/dashboard/clients/${c._id}` : `/dashboard/clients/${c._id}`;
+  const text = `${data.projectName ? `Project "${data.projectName}" for ${c.name}` : `Client ${c.name}`} has been shared with you.${data.note ? `\n${data.note}` : ""}\n${link}`;
+  let sent = 0;
+  for (const m of people) { if (m._id === cur.me.id) continue; try { await deliver(cur, `dm:${m._id}`, text); sent++; } catch { /* skip someone we cannot message */ } }
+  if (data.toBoard) await deliver(cur, "board", text);
+  await audit({ member: who(cur), action: "client.shared", target: c.name, detail: `${people.map((m) => m.name).join(", ") || "board only"}${data.toBoard ? " + notice board" : ""}`, ip: clientIp() });
+  return { shared: people.length, messaged: sent };
+}

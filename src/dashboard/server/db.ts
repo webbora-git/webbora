@@ -34,6 +34,7 @@ async function ensureIndexes(d: Db) {
   await d.collection("renewals").createIndex({ expiresOn: 1 });
   await d.collection("reminders_sent").createIndex({ renewalId: 1 });
   await d.collection("notifications").createIndex({ memberId: 1, at: -1 });
+  await d.collection("push_subs").createIndex({ memberId: 1 });
   await d.collection("notifications").createIndex({ memberId: 1, readAt: 1 });
   await d.collection("invoices").createIndex({ clientId: 1, createdAt: -1 });
   await d.collection("invoices").createIndex({ number: 1 }, { unique: true, partialFilterExpression: { number: { $type: "string" } } });

@@ -104,12 +104,12 @@ function Index() {
         </div>
         <div className="ribs-glow pointer-events-none absolute inset-x-0 top-0 h-[50rem]" />
 
-        <div className="relative mx-auto w-full max-w-[90rem] px-5 pb-[6rem] pt-[11rem] text-center text-cream sm:px-8 sm:pt-[13rem] lg:pt-[14.5rem]">
+        <div className="relative mx-auto w-full max-w-[90rem] px-5 pb-[6rem] pt-[11rem] text-center text-on-dark sm:px-8 sm:pt-[13rem] lg:pt-[14.5rem]">
           <h1 className="font-display text-[clamp(2.5rem,5.6vw,4.75rem)] font-semibold leading-[1.05]" aria-live="polite">
             <span key={`a${step}${isWelcome}`} className="rise block" style={{ animationDelay: "50ms" }}>{title?.[0]}</span>
             <span key={`b${step}${isWelcome}`} className="rise block" style={{ animationDelay: "180ms" }}>{title?.[1]}</span>
           </h1>
-          <p className="rise mt-5 text-[clamp(1rem,1.6vw,1.375rem)] font-normal text-cream/75" style={{ animationDelay: "500ms" }}>Specialized in web applications and integrated business management systems.</p>
+          <p className="rise mt-5 text-[clamp(1rem,1.6vw,1.375rem)] font-normal text-on-dark/75" style={{ animationDelay: "500ms" }}>Specialized in web applications and integrated business management systems.</p>
           <div className="rise mt-10" style={{ animationDelay: "650ms" }}>
             <ChatLink label="Get started" className="btn-dark" onMouseMove={magnet} onMouseLeave={unmagnet}>
               Contact us

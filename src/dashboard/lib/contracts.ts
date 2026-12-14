@@ -1,6 +1,6 @@
 import { PACKAGES, plans, type PackageKey } from "@/lib/pricing";
 
-export type Phase = { id: string; name: string; description: string; amount: number; status: "pending" | "in_progress" | "done"; progress: number; liveUrl: string; note: string; invoiceId: string | null; doneOn: string | null };
+export type Phase = { id: string; name: string; description: string; amount: number; status: "pending" | "in_progress" | "done"; progress: number; liveUrl: string; note: string; invoiceId: string | null; doneOn: string | null; dueOn?: string | undefined };
 export type Fee = { id: string; label: string; kind: "once" | "monthly" | "yearly"; amount: number };
 export type Term = { heading: string; body: string };
 export type Draftable = { title: string; package: PackageKey; party: { name: string; address: string }; scope: string[]; phases: Phase[]; fees: Fee[]; terms: Term[] };
@@ -27,13 +27,13 @@ export const TERMS: Term[] = [
 ];
 
 /** The default contract for a package, built from the pricing page. Amounts split 40/30/20/10; the last phase takes any rounding. */
-export function buildTemplate(pkg: PackageKey, clientName = "", total: number = PACKAGES[pkg].cents): Draftable {
+export function buildTemplate(pkg: PackageKey, clientName = "", total: number = PACKAGES[pkg].cents, dueDates: string[] = []): Draftable {
   const plan = plans[PACKAGES[pkg].plan]!;
   let left = total;
   const phases: Phase[] = SPLIT.map((s, i) => {
     const amount = i === SPLIT.length - 1 ? left : Math.floor((total * s.pct) / 100);
     left -= amount;
-    return { id: pid(), name: s.name, description: s.description, amount, status: "pending", progress: 0, liveUrl: "", note: "", invoiceId: null, doneOn: null };
+    return { id: pid(), name: s.name, description: s.description, amount, status: "pending", progress: 0, liveUrl: "", note: "", invoiceId: null, doneOn: null, ...(dueDates[i] ? { dueOn: dueDates[i] } : {}) };
   });
   return { title: `${PACKAGES[pkg].name} agreement`, package: pkg, party: { name: clientName, address: "" }, scope: [...plan.f], phases, fees: [], terms: TERMS.map((t) => ({ ...t })) };
 }
@@ -56,5 +56,5 @@ export function similarity(want: { package: PackageKey; total: number; clientId:
 
 /** What the signature covers. Anything a reader would rely on is here; progress and live links are not. */
 export function canonical(c: Pick<Draftable, "title" | "package" | "party" | "scope" | "phases" | "fees" | "terms">) {
-  return JSON.stringify({ t: c.title, k: c.package, p: [c.party.name, c.party.address], s: c.scope, ph: c.phases.map((p) => [p.name, p.description, p.amount]), f: c.fees.map((f) => [f.label, f.kind, f.amount]), tm: c.terms.map((t) => [t.heading, t.body]) });
+  return JSON.stringify({ t: c.title, k: c.package, p: [c.party.name, c.party.address], s: c.scope, ph: c.phases.map((p) => (p.dueOn ? [p.name, p.description, p.amount, p.dueOn] : [p.name, p.description, p.amount])), f: c.fees.map((f) => [f.label, f.kind, f.amount]), tm: c.terms.map((t) => [t.heading, t.body]) });
 }

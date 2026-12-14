@@ -18,12 +18,13 @@ Push this folder to a GitHub repository you own.
    - `NITRO_PRESET` = `vercel`
    - `MONGODB_URI` = your connection string
    - `MONGODB_DB` = `studio`
+   - For phone/desktop push notifications (optional): run `npx web-push generate-vapid-keys` once, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (for example `mailto:you@yourdomain`). Without them the Notifications switch on the Security page says it is not set up and in-app alerts still work. Keep the private key secret.
 4. Deploy.
 
 A build with `NITRO_PRESET=vercel` was run and succeeds here, but it has not been deployed from this workspace.
 
 ## 4. First sign-in
-Open `/dashboard/login`. The first account created becomes the owner. Create everyone else from Members; clients are added from their client page and sign in at the same address.
+Open `/dashboard/login`. The first account created becomes the owner. Create everyone else from Members; clients are invited from their client page (People and sign-in, Invite client) and sign in at the same address.
 
 ## 5. Afterwards
 - Add your own domain under Vercel, Settings, Domains.

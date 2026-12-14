@@ -3,12 +3,12 @@ import { db } from "./db";
 import { newId, type requireMember } from "./session";
 
 type Cur = Awaited<ReturnType<typeof requireMember>>;
-export type ClientDoc = { _id: string; name: string; kind: "company" | "individual"; status: "lead" | "active" | "paused" | "closed"; email: string; phone: string; address: string; website: string; assignedTo: string[]; createdBy: string; createdAt: Date; updatedAt: Date };
-export type ContactDoc = { _id: string; clientId: string; name: string; role: string; email: string; phone: string; primary: boolean; archived: boolean; createdAt: Date };
+export type ClientDoc = { _id: string; name: string; kind: "company" | "individual"; status: "lead" | "active" | "paused" | "closed"; email: string; phone: string; address: string; website: string; regNo?: string; kraPin?: string; industry?: string; assignedTo: string[]; createdBy: string; createdAt: Date; updatedAt: Date };
+export type ContactDoc = { _id: string; clientId: string; name: string; role: string; email: string; phone: string; morePhones?: string[]; moreEmails?: string[]; primary: boolean; archived: boolean; createdAt: Date };
 export type ProjectDoc = { _id: string; clientId: string; name: string; status: "planned" | "active" | "on_hold" | "done"; summary: string; startsOn: string; dueOn: string; createdAt: Date; updatedAt: Date };
 export type SiteDoc = { _id: string; clientId: string; projectId: string | null; name: string; url: string; status: "building" | "live" | "paused" | "retired"; stack: string; createdAt: Date; updatedAt: Date };
 export type NoteDoc = { _id: string; clientId: string; projectId: string | null; text: string; authorId: string; authorName: string; at: Date };
-export type FileDoc = { _id: string; clientId: string; projectId: string | null; name: string; type: string; size: number; data: Buffer; byId: string; byName: string; at: Date };
+export type FileDoc = { _id: string; clientId: string; projectId: string | null; name: string; type: string; size: number; data: Buffer; byId: string; byName: string; at: Date; shared?: boolean };
 export type ActivityDoc = { _id: string; clientId: string; at: Date; byId: string; byName: string; kind: string; text: string };
 
 /** Which clients this member may see: everything, only those assigned to them, or only ones they made or are assigned. */

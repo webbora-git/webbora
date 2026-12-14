@@ -1,11 +1,14 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { Select } from "@/dashboard/components/overlay";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { listRenewals } from "@/dashboard/api/renewals.functions";
 import { BandChip, niceDate } from "@/dashboard/components/renewal-bits";
-import { addNote, assignableMembers, downloadFile, getClient, saveClient, saveContact, saveProject, saveSite, uploadFile } from "@/dashboard/api/clients.functions";
+import { shareClient } from "@/dashboard/api/messages.functions";
+import { addNote, assignableMembers, downloadFile, getClient, saveClient, saveContact, saveProject, saveSite, setFileShared, uploadFile } from "@/dashboard/api/clients.functions";
 import { Btn, Card, Chip, Field, Notice, inputCls, message, when } from "@/dashboard/components/ui";
 import { DeletePanel } from "@/dashboard/components/delete-panel";
 import { ACCESS_KINDS, archiveAccess, listAccess, saveAccess } from "@/dashboard/api/access.functions";
+import { ContractsTab, PeopleTab } from "@/dashboard/components/client-hub";
 import { ClientForm, statusTone } from "@/dashboard/components/client-form";
 
 export const Route = createFileRoute("/dashboard/clients/$id")({
@@ -16,7 +19,7 @@ export const Route = createFileRoute("/dashboard/clients/$id")({
   component: ClientPage,
 });
 
-const TABS = ["Overview", "Contacts", "Projects and sites", "Renewals", "Access", "Notes", "Files", "Timeline"] as const;
+const TABS = ["Overview", "Contacts", "People and sign-in", "Contracts", "Projects and sites", "Renewals", "Access", "Notes", "Files", "Timeline"] as const;
 const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 function useAct() {
@@ -28,7 +31,8 @@ const Row = ({ children }: { children: ReactNode }) => <li className="flex flex-
 function ClientPage() {
   const d = Route.useLoaderData();
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
-  const [editing, setEditing] = useState(false);
+  const [invite, setInvite] = useState(false);
+  const [editing, setEditing] = useState(false), [sharing, setSharing] = useState(false);
   const { err, act } = useAct();
   const router = useRouter(), canDelete = !!Route.useRouteContext().me?.caps.includes("records.delete"), c = d.client, canAccess = !!Route.useRouteContext().me?.caps.includes("credentials.reference.view");
   return (
@@ -36,17 +40,18 @@ function ClientPage() {
       <Link to="/dashboard/clients" className="mb-3 inline-block text-sm text-violet">← All clients</Link>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0"><h1 className="break-words font-display text-[1.9rem] font-medium leading-none tracking-[-0.035em] sm:text-4xl">{c.name}</h1><p className="mt-2 text-sm text-taupe">{c.kind === "company" ? "Company" : "Individual"} · updated {when(c.updatedAt)}</p></div>
-        <div className="flex items-center gap-2"><Chip tone={statusTone(c.status)}>{c.status}</Chip>{d.canEdit && <Btn tone="light" onClick={() => setEditing(!editing)}>{editing ? "Close" : "Edit"}</Btn>}</div>
+        <div className="flex flex-wrap items-center gap-2"><Chip tone={statusTone(c.status)}>{c.status}</Chip>{d.canEdit && <><Btn onClick={() => { setInvite(true); setTab("People and sign-in"); }}>Invite client</Btn><Btn tone="light" onClick={() => setSharing(!sharing)}>Share with team</Btn><Btn tone="light" onClick={() => setEditing(!editing)}>{editing ? "Close" : "Edit"}</Btn></>}</div>
       </div>
       {err && <div className="mb-3"><Notice>{err}</Notice></div>}
-      {editing && <Card className="mb-3"><ClientForm people={d.people} submitLabel="Save changes" initial={{ id: c.id, name: c.name, kind: c.kind, status: c.status, email: c.email, phone: c.phone, address: c.address, website: c.website, assignedTo: c.assignedTo }} onSave={async (v) => { await saveClient({ data: v }); setEditing(false); await act(async () => undefined); }} /></Card>}
+      {sharing && d.canEdit && <ShareBox d={d} onDone={() => setSharing(false)} />}
+      {editing && <Card className="mb-3"><ClientForm people={d.people} submitLabel="Save changes" initial={{ id: c.id, name: c.name, kind: c.kind, status: c.status, email: c.email, phone: c.phone, address: c.address, website: c.website, regNo: c.regNo, kraPin: c.kraPin, industry: c.industry, assignedTo: c.assignedTo }} onSave={async (v) => { await saveClient({ data: v }); setEditing(false); await act(async () => undefined); }} /></Card>}
       <div role="tablist" aria-label="Client sections" className="no-scrollbar mb-3 flex gap-1 overflow-x-auto">
         {TABS.filter((t) => (d.canSeeSites || t !== "Projects and sites") && (d.canSeeRenewals || t !== "Renewals") && (canAccess || t !== "Access")).map((t) => <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={`shrink-0 rounded-full px-4 py-2 text-sm transition ${tab === t ? "bg-ink text-cream" : "bg-paper text-ink/70 ring-1 ring-ink/10"}`}>{t}</button>)}
       </div>
       {tab === "Overview" && (
         <div className="grid gap-3 md:grid-cols-2">
           <Card><h2 className="mb-3 text-lg font-medium">Details</h2><dl className="grid grid-cols-[7rem_1fr] gap-y-2 text-sm">
-            {([["Email", c.email], ["Phone", c.phone], ["Website", c.website], ["Address", c.address], ["Looked after by", c.assignedNames.join(", ")]] as const).map(([k, v]) => <div key={k} className="contents"><dt className="text-taupe">{k}</dt><dd className="min-w-0 break-words">{v || "Not set"}</dd></div>)}
+            {([["Email", c.email], ["Phone", c.phone], ["Website", c.website], ["Address", c.address], ["Industry", c.industry], ["Registration no.", c.regNo], ["KRA PIN", c.kraPin], ["Looked after by", c.assignedNames.join(", ")]] as const).map(([k, v]) => <div key={k} className="contents"><dt className="text-taupe">{k}</dt><dd className="min-w-0 break-words">{v || "Not set"}</dd></div>)}
           </dl></Card>
           <Card><h2 className="mb-3 text-lg font-medium">At a glance</h2><div className="grid grid-cols-3 gap-2 text-center">
             {[["Contacts", d.contacts.filter((x) => !x.archived).length], ["Projects", d.projects.length], ["Sites", d.sites.length]].map(([k, v]) => <div key={k} className="rounded-2xl bg-surface p-3"><p className="font-display text-3xl font-medium tracking-[-0.04em]">{v}</p><p className="text-xs text-taupe">{k}</p></div>)}
@@ -54,6 +59,8 @@ function ClientPage() {
         </div>
       )}
       {tab === "Contacts" && <Contacts d={d} />}
+      {tab === "People and sign-in" && <PeopleTab clientId={c.id} clientName={c.name} contacts={d.contacts} startOpen={invite} canEdit={d.canEdit} />}
+      {tab === "Contracts" && <ContractsTab clientId={c.id} canEdit={d.canEdit} />}
       {tab === "Projects and sites" && <ProjectsSites d={d} />}
       {tab === "Renewals" && <ClientRenewals clientId={c.id} />}
       {tab === "Access" && <Access clientId={c.id} />}
@@ -70,18 +77,21 @@ type D = Awaited<ReturnType<typeof getClient>> & { people: { id: string; name: s
 
 function Contacts({ d }: { d: D }) {
   const { err, act } = useAct();
-  const blank = { name: "", role: "", email: "", phone: "", primary: false };
+  const blank = { name: "", role: "", email: "", phone: "", morePhones: "", moreEmails: "", primary: false };
+  const lines = (t: string) => t.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
   const [f, setF] = useState(blank), [open, setOpen] = useState(false);
   return (
     <Card>
       <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-medium">Contacts</h2>{d.canEdit && <Btn tone="light" onClick={() => setOpen(!open)}>{open ? "Close" : "Add contact"}</Btn>}</div>
       {err && <Notice>{err}</Notice>}
       {open && (
-        <form className="my-3 grid gap-3 sm:grid-cols-2" onSubmit={async (e) => { e.preventDefault(); if (await act(() => saveContact({ data: { clientId: d.client.id, ...f, archived: false } }))) { setF(blank); setOpen(false); } }}>
+        <form className="my-3 grid gap-3 sm:grid-cols-2" onSubmit={async (e) => { e.preventDefault(); if (await act(() => saveContact({ data: { clientId: d.client.id, ...f, morePhones: lines(f.morePhones), moreEmails: lines(f.moreEmails), archived: false } }))) { setF(blank); setOpen(false); } }}>
           <Field label="Name"><input className={inputCls} required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="Role"><input className={inputCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} /></Field>
           <Field label="Email"><input className={inputCls} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
           <Field label="Phone"><input className={inputCls} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+          <Field label="Other phone numbers" hint="One per line, or separated by commas."><textarea rows={2} className={inputCls} value={f.morePhones} onChange={(e) => setF({ ...f, morePhones: e.target.value })} /></Field>
+          <Field label="Other emails" hint="One per line, or separated by commas."><textarea rows={2} className={inputCls} value={f.moreEmails} onChange={(e) => setF({ ...f, moreEmails: e.target.value })} /></Field>
           <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={f.primary} onChange={(e) => setF({ ...f, primary: e.target.checked })} /> Main contact</label>
           <div className="sm:col-span-2"><Btn type="submit">Save contact</Btn></div>
         </form>
@@ -90,8 +100,8 @@ function Contacts({ d }: { d: D }) {
         {d.contacts.length === 0 && <li className="py-2 text-sm text-taupe">No contacts yet.</li>}
         {d.contacts.map((x) => (
           <Row key={x.id}>
-            <span className={x.archived ? "opacity-60" : ""}><b className="font-medium">{x.name}</b> {x.primary && <Chip tone="good">Main</Chip>} {x.archived && <Chip>Archived</Chip>}<br /><span className="text-taupe">{[x.role, x.email, x.phone].filter(Boolean).join(" · ") || "No details"}</span></span>
-            {d.canEdit && <span className="flex gap-2">{!x.primary && !x.archived && <Btn tone="light" onClick={() => void act(() => saveContact({ data: { id: x.id, clientId: d.client.id, name: x.name, role: x.role, email: x.email, phone: x.phone, primary: true, archived: false } }))}>Make main</Btn>}<Btn tone="light" onClick={() => void act(() => saveContact({ data: { id: x.id, clientId: d.client.id, name: x.name, role: x.role, email: x.email, phone: x.phone, primary: false, archived: !x.archived } }))}>{x.archived ? "Restore" : "Archive"}</Btn></span>}
+            <span className={x.archived ? "opacity-60" : ""}><b className="font-medium">{x.name}</b> {x.primary && <Chip tone="good">Main</Chip>} {x.archived && <Chip>Archived</Chip>}<br /><span className="text-taupe">{[x.role, x.email, x.phone, ...x.morePhones, ...x.moreEmails].filter(Boolean).join(" · ") || "No details"}</span></span>
+            {d.canEdit && <span className="flex gap-2">{!x.primary && !x.archived && <Btn tone="light" onClick={() => void act(() => saveContact({ data: { id: x.id, clientId: d.client.id, name: x.name, role: x.role, email: x.email, phone: x.phone, morePhones: x.morePhones, moreEmails: x.moreEmails, primary: true, archived: false } }))}>Make main</Btn>}<Btn tone="light" onClick={() => void act(() => saveContact({ data: { id: x.id, clientId: d.client.id, name: x.name, role: x.role, email: x.email, phone: x.phone, morePhones: x.morePhones, moreEmails: x.moreEmails, primary: false, archived: !x.archived } }))}>{x.archived ? "Restore" : "Archive"}</Btn></span>}
           </Row>
         ))}
       </ul>
@@ -112,7 +122,7 @@ function ProjectsSites({ d }: { d: D }) {
         {showP && (
           <form className="my-3 grid gap-3" onSubmit={async (e) => { e.preventDefault(); if (await act(() => saveProject({ data: { clientId: d.client.id, ...p } }))) { setShowP(false); setP({ ...p, name: "", summary: "" }); } }}>
             <Field label="Name"><input className={inputCls} required value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></Field>
-            <Field label="Status"><select className={inputCls} value={p.status} onChange={(e) => setP({ ...p, status: e.target.value as typeof p.status })}>{["planned", "active", "on_hold", "done"].map((x) => <option key={x} value={x}>{x.replace("_", " ")}</option>)}</select></Field>
+            <Field label="Status"><Select className={inputCls} value={p.status} onChange={(e) => setP({ ...p, status: e.target.value as typeof p.status })}>{["planned", "active", "on_hold", "done"].map((x) => <option key={x} value={x}>{x.replace("_", " ")}</option>)}</Select></Field>
             <div className="grid grid-cols-2 gap-3"><Field label="Starts"><input type="date" className={inputCls} value={p.startsOn} onChange={(e) => setP({ ...p, startsOn: e.target.value })} /></Field><Field label="Due"><input type="date" className={inputCls} value={p.dueOn} onChange={(e) => setP({ ...p, dueOn: e.target.value })} /></Field></div>
             <Field label="Summary"><textarea className={inputCls} rows={3} value={p.summary} onChange={(e) => setP({ ...p, summary: e.target.value })} /></Field>
             <div><Btn type="submit">Save project</Btn></div>
@@ -122,7 +132,7 @@ function ProjectsSites({ d }: { d: D }) {
           {d.projects.length === 0 && <li className="py-2 text-sm text-taupe">No projects yet.</li>}
           {d.projects.map((x) => (
             <Row key={x.id}><span><b className="font-medium">{x.name}</b><br /><span className="text-taupe">{x.summary || "No summary"}{x.dueOn ? ` · due ${x.dueOn}` : ""}</span></span>
-              {d.canEditSites ? <select aria-label={`Status of ${x.name}`} className="rounded-full bg-surface px-3 py-2 text-sm ring-1 ring-ink/10" value={x.status} onChange={(e) => void act(() => saveProject({ data: { id: x.id, clientId: d.client.id, name: x.name, summary: x.summary, startsOn: x.startsOn, dueOn: x.dueOn, status: e.target.value as typeof p.status } }))}>{["planned", "active", "on_hold", "done"].map((v) => <option key={v} value={v}>{v.replace("_", " ")}</option>)}</select> : <Chip>{x.status.replace("_", " ")}</Chip>}
+              {d.canEditSites ? <Select aria-label={`Status of ${x.name}`} className="rounded-full bg-surface px-3 py-2 text-sm ring-1 ring-ink/10" value={x.status} onChange={(e) => void act(() => saveProject({ data: { id: x.id, clientId: d.client.id, name: x.name, summary: x.summary, startsOn: x.startsOn, dueOn: x.dueOn, status: e.target.value as typeof p.status } }))}>{["planned", "active", "on_hold", "done"].map((v) => <option key={v} value={v}>{v.replace("_", " ")}</option>)}</Select> : <Chip>{x.status.replace("_", " ")}</Chip>}
             </Row>
           ))}
         </ul>
@@ -134,8 +144,8 @@ function ProjectsSites({ d }: { d: D }) {
             <Field label="Name"><input className={inputCls} required value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} /></Field>
             <Field label="Web address"><input className={inputCls} value={s.url} onChange={(e) => setS({ ...s, url: e.target.value })} placeholder="example.co.ke" /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Status"><select className={inputCls} value={s.status} onChange={(e) => setS({ ...s, status: e.target.value as typeof s.status })}>{["building", "live", "paused", "retired"].map((x) => <option key={x} value={x}>{x}</option>)}</select></Field>
-              <Field label="Project"><select className={inputCls} value={s.projectId} onChange={(e) => setS({ ...s, projectId: e.target.value })}><option value="">None</option>{d.projects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+              <Field label="Status"><Select className={inputCls} value={s.status} onChange={(e) => setS({ ...s, status: e.target.value as typeof s.status })}>{["building", "live", "paused", "retired"].map((x) => <option key={x} value={x}>{x}</option>)}</Select></Field>
+              <Field label="Project"><Select className={inputCls} value={s.projectId} onChange={(e) => setS({ ...s, projectId: e.target.value })}><option value="">None</option>{d.projects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
             </div>
             <Field label="Built with" hint="For example WordPress, Shopify or custom code."><input className={inputCls} value={s.stack} onChange={(e) => setS({ ...s, stack: e.target.value })} /></Field>
             <div><Btn type="submit">Save site</Btn></div>
@@ -145,7 +155,7 @@ function ProjectsSites({ d }: { d: D }) {
           {d.sites.length === 0 && <li className="py-2 text-sm text-taupe">No sites yet.</li>}
           {d.sites.map((x) => (
             <Row key={x.id}><span className="min-w-0"><b className="font-medium">{x.name}</b><br /><span className="break-all text-taupe">{x.url ? <a className="text-violet" href={x.url} target="_blank" rel="noreferrer noopener">{x.url.replace(/^https?:\/\//, "")}</a> : "No address"}{x.stack ? ` · ${x.stack}` : ""}{x.projectId ? ` · ${pn.get(x.projectId) ?? ""}` : ""}</span></span>
-              {d.canEditSites ? <select aria-label={`Status of ${x.name}`} className="rounded-full bg-surface px-3 py-2 text-sm ring-1 ring-ink/10" value={x.status} onChange={(e) => void act(() => saveSite({ data: { id: x.id, clientId: d.client.id, projectId: x.projectId, name: x.name, url: x.url, stack: x.stack, status: e.target.value as typeof s.status } }))}>{["building", "live", "paused", "retired"].map((v) => <option key={v} value={v}>{v}</option>)}</select> : <Chip tone={x.status === "live" ? "good" : "plain"}>{x.status}</Chip>}
+              {d.canEditSites ? <Select aria-label={`Status of ${x.name}`} className="rounded-full bg-surface px-3 py-2 text-sm ring-1 ring-ink/10" value={x.status} onChange={(e) => void act(() => saveSite({ data: { id: x.id, clientId: d.client.id, projectId: x.projectId, name: x.name, url: x.url, stack: x.stack, status: e.target.value as typeof s.status } }))}>{["building", "live", "paused", "retired"].map((v) => <option key={v} value={v}>{v}</option>)}</Select> : <Chip tone={x.status === "live" ? "good" : "plain"}>{x.status}</Chip>}
             </Row>
           ))}
         </ul>
@@ -171,11 +181,11 @@ function Notes({ d }: { d: D }) {
 
 function Files({ d }: { d: D }) {
   const { err, act, setErr } = useAct(); const ref = useRef<HTMLInputElement>(null);
-  const canUp = d.canEdit || d.canEditSites;
+  const canUp = d.canEdit || d.canEditSites, [share, setShare] = useState(false);
   const pick = async (file: File) => {
     if (file.size > 3 * 1024 * 1024) { setErr("Files can be up to 3 MB."); return; }
     const base64 = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] ?? ""); r.onerror = () => no(r.error); r.readAsDataURL(file); });
-    await act(() => uploadFile({ data: { clientId: d.client.id, projectId: null, name: file.name, type: file.type || "application/octet-stream", base64 } }));
+    await act(() => uploadFile({ data: { clientId: d.client.id, projectId: null, name: file.name, type: file.type || "application/octet-stream", base64, shared: share } }));
   };
   const get = async (id: string) => {
     await act(async () => {
@@ -186,10 +196,11 @@ function Files({ d }: { d: D }) {
   return (
     <Card>
       <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-medium">Files</h2>{canUp && <><input ref={ref} type="file" className="sr-only" aria-label="Choose a file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = ""; }} /><Btn tone="light" onClick={() => ref.current?.click()}>Attach file</Btn></>}</div>
+      {canUp && <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Show the next file I attach to the client</label>}
       {err && <Notice>{err}</Notice>}
       <ul className="divide-y divide-ink/5">
         {d.files.length === 0 && <li className="py-2 text-sm text-taupe">No files yet. Up to 3 MB each.</li>}
-        {d.files.map((f) => <Row key={f.id}><span className="min-w-0 break-all"><b className="font-medium">{f.name}</b><br /><span className="text-taupe">{size(f.size)} · {f.byName} · {when(f.at)}</span></span><Btn tone="light" onClick={() => void get(f.id)}>Download</Btn></Row>)}
+        {d.files.map((f) => <Row key={f.id}><span className="min-w-0 break-all"><b className="font-medium">{f.name}</b> {f.shared && <Chip tone="good">Client can see</Chip>}<br /><span className="text-taupe">{size(f.size)} · {f.byName} · {when(f.at)}</span></span><span className="flex flex-wrap gap-2">{canUp && <Btn tone="light" onClick={() => void act(() => setFileShared({ data: { id: f.id, shared: !f.shared } }))}>{f.shared ? "Hide from client" : "Show to client"}</Btn>}<Btn tone="light" onClick={() => void get(f.id)}>Download</Btn></span></Row>)}
       </ul>
     </Card>
   );
@@ -227,7 +238,7 @@ function Access({ clientId }: { clientId: string }) {
       {f && (
         <form className="mb-4 grid gap-3 rounded-xl bg-surface p-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(() => saveAccess({ data: { clientId, ...f, ...(f.id ? {} : { id: undefined }) } as never })).then((ok) => ok && setF(null)); }}>
           <Field label="What it is for"><input className={inputCls} required value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="Hosting control panel" /></Field>
-          <Field label="Type"><select className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as typeof f.kind })}>{Object.entries(ACCESS_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+          <Field label="Type"><Select className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as typeof f.kind })}>{Object.entries(ACCESS_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
           <Field label="Sign-in address"><input className={inputCls} value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} /></Field>
           <Field label="Account name or email"><input className={inputCls} value={f.account} onChange={(e) => setF({ ...f, account: e.target.value })} /></Field>
           <Field label="Where the password is kept" hint="For example: team password manager, vault Clients."><input className={inputCls} required value={f.whereKept} onChange={(e) => setF({ ...f, whereKept: e.target.value })} /></Field>
@@ -246,6 +257,27 @@ function Access({ clientId }: { clientId: string }) {
         ))}
       </ul>
       {data?.items.some((i) => i.archived) && <div className="mt-3"><Btn tone="light" onClick={() => setShowOld(!showOld)}>{showOld ? "Hide archived" : "Show archived"}</Btn></div>}
+    </Card>
+  );
+}
+
+function ShareBox({ d, onDone }: { d: D; onDone: () => void }) {
+  const [ids, setIds] = useState<string[]>([]), [board, setBoard] = useState(false), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
+  const go = async () => {
+    setBusy(true); setMsg("");
+    try { const r = await shareClient({ data: { clientId: d.client.id, memberIds: ids, toBoard: board, note, projectName: d.projects[0]?.name ?? "" } }); setMsg(`Shared with ${r.shared} person(s) and messaged them.`); setTimeout(onDone, 1500); } catch (e) { setMsg(message(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Card className="mb-3 space-y-3">
+      <h2 className="text-lg font-bold">Share with your team</h2>
+      <p className="text-sm text-taupe">People you pick are given access to this client and sent a message with a link. Developers only see the clients you share with them.</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Team members">
+        {d.people.map((p) => { const on = ids.includes(p.id); return <button type="button" key={p.id} aria-pressed={on} onClick={() => setIds(on ? ids.filter((x) => x !== p.id) : [...ids, p.id])} className={`min-h-10 rounded-full px-4 text-sm font-semibold ${on ? "bg-ink text-cream" : "bg-surface ring-1 ring-ink/10"}`}>{p.name}</button>; })}
+      </div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={board} onChange={(e) => setBoard(e.target.checked)} /> Also post on the notice board</label>
+      <textarea aria-label="A note for them" rows={2} maxLength={600} className={inputCls} placeholder="A note for them (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+      {msg && <Notice tone={msg.startsWith("Shared") ? "good" : "bad"}>{msg}</Notice>}
+      <Btn disabled={busy || (!ids.length && !board)} onClick={() => void go()}>Share</Btn>
     </Card>
   );
 }

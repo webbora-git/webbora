@@ -16,7 +16,7 @@ const s = (max: number) => z.string().trim().max(max);
 const email = z.union([z.literal(""), z.string().trim().toLowerCase().email().max(200)]);
 const id = z.string().min(1).max(60);
 
-const clientOut = (c: ClientDoc, names: Map<string, string>) => ({ id: c._id, name: c.name, kind: c.kind, status: c.status, email: c.email, phone: c.phone, address: c.address, website: c.website, assignedTo: c.assignedTo, assignedNames: c.assignedTo.map((a) => names.get(a) ?? "Former member"), updatedAt: iso(c.updatedAt), createdAt: iso(c.createdAt) });
+const clientOut = (c: ClientDoc, names: Map<string, string>) => ({ id: c._id, name: c.name, kind: c.kind, status: c.status, email: c.email, phone: c.phone, address: c.address, website: c.website, regNo: c.regNo ?? "", kraPin: c.kraPin ?? "", industry: c.industry ?? "", assignedTo: c.assignedTo, assignedNames: c.assignedTo.map((a) => names.get(a) ?? "Former member"), updatedAt: iso(c.updatedAt), createdAt: iso(c.createdAt) });
 async function memberNames() {
   const rows = await (await db()).collection<MemberDoc>("members").find({}, { projection: { name: 1 } }).toArray();
   return new Map(rows.map((m) => [m._id, m.name]));
@@ -29,7 +29,7 @@ export const listClients = createServerFn({ method: "GET" })
     const d = await db();
     const f: Record<string, unknown>[] = [clientScope(cur)];
     if (data.status) f.push({ status: data.status });
-    if (data.q) { const r = { $regex: escapeRe(data.q), $options: "i" }; f.push({ $or: [{ name: r }, { email: r }, { phone: r }, { website: r }] }); }
+    if (data.q) { const r = { $regex: escapeRe(data.q), $options: "i" }; f.push({ $or: [{ name: r }, { email: r }, { phone: r }, { website: r }, { kraPin: r }, { regNo: r }] }); }
     const rows = await d.collection<ClientDoc>("clients").find({ $and: f }).sort({ name: 1 }).limit(500).toArray();
     const ids = rows.map((r) => r._id);
     const sitesOk = cur.caps.has("sites.view");
@@ -64,18 +64,18 @@ export const getClient = createServerFn({ method: "GET" }).inputValidator(z.obje
   ]);
   return {
     client: clientOut(c, names),
-    contacts: contacts.map((x) => ({ id: x._id, name: x.name, role: x.role, email: x.email, phone: x.phone, primary: x.primary, archived: x.archived })),
+    contacts: contacts.map((x) => ({ id: x._id, name: x.name, role: x.role, email: x.email, phone: x.phone, morePhones: x.morePhones ?? [], moreEmails: x.moreEmails ?? [], primary: x.primary, archived: x.archived })),
     projects: projects.map((p) => ({ id: p._id, name: p.name, status: p.status, summary: p.summary, startsOn: p.startsOn, dueOn: p.dueOn })),
     sites: sites.map((x) => ({ id: x._id, name: x.name, url: x.url, status: x.status, stack: x.stack, projectId: x.projectId })),
     notes: notes.map((n) => ({ id: n._id, text: n.text, authorName: n.authorName, projectId: n.projectId, at: iso(n.at) })),
-    files: files.map((f) => ({ id: f._id, name: f.name, type: f.type, size: f.size, byName: f.byName, at: iso(f.at) })),
+    files: files.map((f) => ({ id: f._id, name: f.name, type: f.type, size: f.size, byName: f.byName, at: iso(f.at), shared: !!f.shared })),
     timeline: activity.map((a) => ({ id: a._id, kind: a.kind, text: a.text, byName: a.byName, at: iso(a.at) })),
     canEdit: cur.caps.has("clients.edit"), canEditSites: cur.caps.has("sites.edit"), canSeeSites: sitesOk, canSeeRenewals: cur.caps.has("domains.view") || cur.caps.has("hosting.view") || cur.caps.has("reminders.view"),
   };
 });
 
 export const saveClient = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ id: id.optional(), name: s(120).min(2), kind: z.enum(["company", "individual"]), status: z.enum(["lead", "active", "paused", "closed"]), email, phone: s(40), address: s(300), website: s(200), assignedTo: z.array(id).max(30) }))
+  .inputValidator(z.object({ id: id.optional(), name: s(120).min(2), kind: z.enum(["company", "individual"]), status: z.enum(["lead", "active", "paused", "closed"]), email, phone: s(40), address: s(300), website: s(200), regNo: s(60).default(""), kraPin: s(20).default(""), industry: s(80).default(""), assignedTo: z.array(id).max(30) }))
   .handler(async ({ data }) => {
     const cur = await requireMember("clients.edit");
     const d = await db(), col = d.collection<ClientDoc>("clients");
@@ -85,11 +85,11 @@ export const saveClient = createServerFn({ method: "POST" })
     if (cur.role?.scope !== "everything" && !data.id && !assignedTo.includes(cur.me.id)) assignedTo.push(cur.me.id);
     const dup = await col.findOne({ name: { $regex: `^${escapeRe(data.name)}$`, $options: "i" }, ...(data.id ? { _id: { $ne: data.id } } : {}) });
     if (dup) throw new Error("A client with that name already exists.");
-    const fields = { name: data.name, kind: data.kind, status: data.status, email: data.email, phone: data.phone, address: data.address, website, assignedTo };
+    const fields = { name: data.name, kind: data.kind, status: data.status, email: data.email, phone: data.phone, address: data.address, website, regNo: data.regNo, kraPin: data.kraPin.toUpperCase(), industry: data.industry, assignedTo };
     if (data.id) {
       const before = await clientFor(cur, data.id);
       await col.updateOne({ _id: before._id }, { $set: { ...fields, updatedAt: new Date() } });
-      const changed = (["name", "kind", "status", "email", "phone", "address", "website"] as const).filter((k) => before[k] !== fields[k]);
+      const changed = (["name", "kind", "status", "email", "phone", "address", "website", "regNo", "kraPin", "industry"] as const).filter((k) => (before[k] ?? "") !== fields[k]);
       if (before.assignedTo.join() !== assignedTo.join()) changed.push("assignedTo" as never);
       await audit({ member: who(cur), action: "client.updated", target: data.name, detail: changed.join(", "), ip: clientIp() });
       if (changed.length) await logActivity(cur, before._id, "client", before.status !== data.status ? `Status changed from ${before.status} to ${data.status}` : `Details updated: ${changed.join(", ")}`);
@@ -103,12 +103,12 @@ export const saveClient = createServerFn({ method: "POST" })
   });
 
 export const saveContact = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ id: id.optional(), clientId: id, name: s(100).min(2), role: s(80), email, phone: s(40), primary: z.boolean(), archived: z.boolean().default(false) }))
+  .inputValidator(z.object({ id: id.optional(), clientId: id, name: s(100).min(2), role: s(80), email, phone: s(40), morePhones: z.array(s(40)).max(6).default([]), moreEmails: z.array(email).max(6).default([]), primary: z.boolean(), archived: z.boolean().default(false) }))
   .handler(async ({ data }) => {
     const cur = await requireMember("clients.edit");
     const c = await clientFor(cur, data.clientId);
     const col = (await db()).collection<ContactDoc>("contacts");
-    const fields = { name: data.name, role: data.role, email: data.email, phone: data.phone, primary: data.primary && !data.archived, archived: data.archived };
+    const fields = { name: data.name, role: data.role, email: data.email, phone: data.phone, morePhones: data.morePhones.filter(Boolean), moreEmails: data.moreEmails.filter(Boolean), primary: data.primary && !data.archived, archived: data.archived };
     if (fields.primary) await col.updateMany({ clientId: c._id }, { $set: { primary: false } });
     if (data.id) {
       const r = await col.updateOne({ _id: data.id, clientId: c._id }, { $set: fields });
@@ -165,7 +165,7 @@ export const addNote = createServerFn({ method: "POST" })
   });
 
 export const uploadFile = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ clientId: id, projectId: id.nullable().default(null), name: s(160).min(1), type: s(120), base64: z.string().max(Math.ceil((MAX_FILE * 4) / 3) + 8) }))
+  .inputValidator(z.object({ clientId: id, projectId: id.nullable().default(null), name: s(160).min(1), type: s(120), base64: z.string().max(Math.ceil((MAX_FILE * 4) / 3) + 8), shared: z.boolean().default(false) }))
   .handler(async ({ data }) => {
     const cur = await requireMember();
     if (!cur.caps.has("clients.edit") && !cur.caps.has("sites.edit")) throw new Error("You do not have permission to do this.");
@@ -174,7 +174,7 @@ export const uploadFile = createServerFn({ method: "POST" })
     const buf = Buffer.from(data.base64, "base64");
     if (!buf.length) throw new Error("The file is empty.");
     if (buf.length > MAX_FILE) throw new Error("Files can be up to 3 MB.");
-    await (await db()).collection<FileDoc>("files").insertOne({ _id: newId(), clientId: c._id, projectId: data.projectId, name: data.name.replace(/[\\/\0]/g, "_"), type: data.type, size: buf.length, data: buf, byId: cur.me.id, byName: cur.me.name, at: new Date() });
+    await (await db()).collection<FileDoc>("files").insertOne({ _id: newId(), clientId: c._id, projectId: data.projectId, name: data.name.replace(/[\\/\0]/g, "_"), type: data.type, size: buf.length, data: buf, byId: cur.me.id, byName: cur.me.name, at: new Date(), shared: data.shared });
     await audit({ member: who(cur), action: "file.uploaded", target: `${data.name} for ${c.name}`, ip: clientIp() });
     await logActivity(cur, c._id, "file", `File ${data.name} attached`);
     return { ok: true as const };
@@ -197,7 +197,7 @@ export const searchAll = createServerFn({ method: "GET" }).inputValidator(z.obje
   const sitesOk = cur.caps.has("sites.view");
   const [clients, contacts, projects, sites] = await Promise.all([
     d.collection<ClientDoc>("clients").find({ $and: [clientScope(cur), { $or: [{ name: r }, { email: r }, { phone: r }, { website: r }] }] }).limit(8).toArray(),
-    d.collection<ContactDoc>("contacts").find({ ...scope, $or: [{ name: r }, { email: r }, { phone: r }] }).limit(8).toArray(),
+    d.collection<ContactDoc>("contacts").find({ ...scope, $or: [{ name: r }, { email: r }, { phone: r }, { morePhones: r }, { moreEmails: r }] }).limit(8).toArray(),
     sitesOk ? d.collection<ProjectDoc>("projects").find({ ...scope, $or: [{ name: r }, { summary: r }] }).limit(8).toArray() : [],
     sitesOk ? d.collection<SiteDoc>("sites").find({ ...scope, $or: [{ name: r }, { url: r }] }).limit(8).toArray() : [],
   ]);
@@ -208,4 +208,36 @@ export const searchAll = createServerFn({ method: "GET" }).inputValidator(z.obje
     ...projects.map((p) => ({ kind: "Project", title: p.name, sub: cn.get(p.clientId) ?? "", clientId: p.clientId })),
     ...sites.map((x) => ({ kind: "Site", title: x.name, sub: `${x.url} · ${cn.get(x.clientId) ?? ""}`, clientId: x.clientId })),
   ] };
+});
+
+
+/** Staff choose which files the client can see in their own dashboard. */
+export const setFileShared = createServerFn({ method: "POST" }).inputValidator(z.object({ id, shared: z.boolean() })).handler(async ({ data }) => {
+  const cur = await requireMember();
+  if (!cur.caps.has("clients.edit") && !cur.caps.has("sites.edit")) throw new Error("You do not have permission to do this.");
+  const col = (await db()).collection<FileDoc>("files"), f = await col.findOne({ _id: data.id }, { projection: { data: 0 } });
+  if (!f) throw new Error("File not found.");
+  const c = await clientFor(cur, f.clientId).catch(() => { throw new Error("File not found."); });
+  await col.updateOne({ _id: f._id }, { $set: { shared: data.shared } });
+  await audit({ member: who(cur), action: data.shared ? "file.shared" : "file.unshared", target: `${f.name} of ${c.name}`, ip: clientIp() });
+  return { ok: true as const };
+});
+
+/** What a client sees: only files staff have shared with them. */
+async function portalClient() {
+  const cur = await requireMember("portal.own");
+  if (!cur.member.clientId) throw new Error("You do not have permission to do this.");
+  return { cur, clientId: cur.member.clientId };
+}
+export const portalFiles = createServerFn({ method: "GET" }).handler(async () => {
+  const { clientId } = await portalClient();
+  const rows = await (await db()).collection<FileDoc>("files").find({ clientId, shared: true }, { projection: { data: 0 } }).sort({ at: -1 }).limit(200).toArray();
+  return rows.map((f) => ({ id: f._id, name: f.name, type: f.type, size: f.size, at: iso(f.at) }));
+});
+export const portalDownload = createServerFn({ method: "GET" }).inputValidator(z.object({ id })).handler(async ({ data }) => {
+  const { cur, clientId } = await portalClient();
+  const f = await (await db()).collection<FileDoc>("files").findOne({ _id: data.id, clientId, shared: true });
+  if (!f) throw new Error("File not found.");
+  await audit({ member: who(cur), action: "file.downloaded", target: `${f.name} (client)`, ip: clientIp() });
+  return { name: f.name, type: f.type, base64: Buffer.from(rawBytes(f.data)).toString("base64") };
 });

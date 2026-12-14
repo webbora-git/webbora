@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { Select } from "@/dashboard/components/overlay";
 import { useState } from "react";
 import { listClients } from "@/dashboard/api/clients.functions";
 import { listRenewals, renewRenewal, saveRenewal, setRenewalArchived } from "@/dashboard/api/renewals.functions";
@@ -54,8 +55,8 @@ function Renewals() {
       {adding && (
         <Card className="mb-3">
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={async (e) => { e.preventDefault(); if (await act(() => saveRenewal({ data: f }))) { setAdding(false); setF({ ...blank, clientId: f.clientId }); } }}>
-            <Field label="Client"><select className={inputCls} required value={f.clientId} onChange={(e) => setF({ ...f, clientId: e.target.value })}>{d.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-            <Field label="Type"><select className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Kind })}>{KIND_KEYS.filter((k) => d.canEdit.includes(k)).map((k) => <option key={k} value={k}>{KINDS[k]}</option>)}</select></Field>
+            <Field label="Client"><Select className={inputCls} required value={f.clientId} onChange={(e) => setF({ ...f, clientId: e.target.value })}>{d.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+            <Field label="Type"><Select className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Kind })}>{KIND_KEYS.filter((k) => d.canEdit.includes(k)).map((k) => <option key={k} value={k}>{KINDS[k]}</option>)}</Select></Field>
             <Field label="Name" hint="For example kamau.co.ke or the hosting plan."><input className={inputCls} required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
             <Field label="Provider"><input className={inputCls} value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} placeholder="Registrar or host" /></Field>
             <Field label="Expires on" hint="Typed by hand from the provider."><input type="date" className={inputCls} required value={f.expiresOn} onChange={(e) => setF({ ...f, expiresOn: e.target.value })} /></Field>
@@ -71,7 +72,7 @@ function Renewals() {
       <Card>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-medium">Soonest first</h2>
-          <select aria-label="Filter by type" className="min-h-11 rounded-xl bg-surface px-3 text-sm ring-1 ring-ink/10" value={kind} onChange={(e) => setKind(e.target.value as "" | Kind)}><option value="">All types</option>{KIND_KEYS.map((k) => <option key={k} value={k}>{KINDS[k]}</option>)}</select>
+          <Select aria-label="Filter by type" className="min-h-11 rounded-xl bg-surface px-3 text-sm ring-1 ring-ink/10" value={kind} onChange={(e) => setKind(e.target.value as "" | Kind)}><option value="">All types</option>{KIND_KEYS.map((k) => <option key={k} value={k}>{KINDS[k]}</option>)}</Select>
         </div>
         {rows.length === 0 ? <p className="text-sm text-taupe">Nothing is being tracked yet.</p> : list(rows, false)}
       </Card>

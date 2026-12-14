@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { Select } from "@/dashboard/components/overlay";
 import { useEffect, useState } from "react";
 import { listClients } from "@/dashboard/api/clients.functions";
 import { createContract, listContracts, nearestContracts } from "@/dashboard/api/contracts.functions";
@@ -41,8 +42,8 @@ function Contracts() {
       {open && (
         <Card className="mb-3">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Client"><select className={inputCls} value={clientId} onChange={(e) => setClientId(e.target.value)}>{d.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-            <Field label="Package"><select className={inputCls} value={pkg} onChange={(e) => setPkg(e.target.value as typeof pkg)}>{d.packages.map((p) => <option key={p.key} value={p.key}>{p.name}{p.cents ? ` · ${formatKes(p.cents)}` : " · price agreed"}</option>)}</select></Field>
+            <Field label="Client"><Select className={inputCls} value={clientId} onChange={(e) => setClientId(e.target.value)}>{d.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+            <Field label="Package"><Select className={inputCls} value={pkg} onChange={(e) => setPkg(e.target.value as typeof pkg)}>{d.packages.map((p) => <option key={p.key} value={p.key}>{p.name}{p.cents ? ` · ${formatKes(p.cents)}` : " · price agreed"}</option>)}</Select></Field>
           </div>
           <fieldset className="mt-4">
             <legend className="mb-2 text-sm font-semibold">Start from</legend>

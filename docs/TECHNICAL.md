@@ -54,7 +54,7 @@ Database name `studio` by default. Collections, all created on demand with index
 | `members` | Staff and client sign-ins: email (unique), role, extra capabilities, password hash, TOTP secret and recovery codes, client link, `routing` (message desks), lockout counters, `twoFaRemindAt` |
 | `roles` | Custom roles (built-in roles live in code) |
 | `sessions` | Server-side sessions, TTL-indexed on `expiresAt`; `recentAuthAt` drives re-authentication |
-| `clients`, `contacts`, `projects`, `sites`, `notes`, `files`, `activity` | Client records and their timeline |
+| `clients` (with registration number, KRA PIN, industry), `contacts` (with extra phones and emails), `projects`, `sites`, `notes`, `files`, `activity` | Client records and their timeline |
 | `renewals`, `reminders_sent` | Domain, hosting and other expiry dates; which reminders already fired |
 | `invoices`, `payments` | Billing. Money is stored as integer cents |
 | `contracts` | Contracts, phases, comments, signature and fingerprint |
@@ -123,9 +123,13 @@ Code: `lib/messages.ts` (pure rules, unit tested), `api/messages.functions.ts`, 
 
 The chat on `/contact` posts to `submitEnquiry` (public, no sign-in) in `messages.functions.ts`. It needs a phone number or email, rejects anything with the hidden `website` field filled in, and allows 5 enquiries per visitor per hour (hashed IP and user agent). Enquiries go to the `enquiries` collection with a desk (support, business or finance, guessed from the wording). The desk's handlers and the owner and administrators get a notification and see it under Messages, Website enquiries (`listEnquiries`, `setEnquiryStatus`). New enquiries count in the menu badge. WhatsApp and email buttons remain as alternatives.
 
+### Sharing a client with the team
+
+`shareClient` (`messages.functions.ts`) adds the chosen team members to the client's `assignedTo` and sends each a direct message (and optionally a notice-board post) with a link to the record. The onboarding wizard calls it, and the client record has a "Share with team" button.
+
 ## 8. Contracts
 
-`lib/contracts.ts` builds a contract from the pricing template and splits the price 40 / 30 / 20 / 10 into four phases. A contract moves from draft to sent to signed, and an older one can be marked superseded; each phase is pending, in progress or done. Signing stores a drawn signature and a SHA-256 fingerprint of the canonical wording, so a later change to the wording is detectable. Updating a phase notifies the client and creates a draft invoice for it.
+`lib/contracts.ts` builds a contract from the pricing template and splits the price 40 / 30 / 20 / 10 into four phases, each with an optional due date. A contract moves from draft to sent to signed, and an older one can be marked superseded; each phase is pending, in progress or done. Signing stores a drawn signature and a SHA-256 fingerprint of the canonical wording, so a later change to the wording is detectable. Updating a phase notifies the client and creates a draft invoice for it.
 
 ## 9. Renewals and reminders
 
@@ -155,3 +159,28 @@ Reminders are computed lazily when a page loads (no background worker is needed 
 - Backups: Atlas scheduled backups on paid tiers; otherwise `mongodump --uri "$MONGODB_URI" --db studio` regularly.
 - Moving host: only the Nitro preset and environment variables change.
 - Adding a page: create `src/routes/dashboard.<name>.tsx` with `staticData: { sitemap: false }`, add the server functions, add a capability if the page needs one, and add a menu item in `Shell.tsx`.
+
+## 15. Onboarding wizard
+
+`routes/dashboard.onboard.tsx` and `api/onboard.functions.ts` (`onboardClient`). One request creates the client, its contacts (each with extra phones and emails), the project, a meeting note, a draft contract (package, total in cents, four phase due dates, scope lines), client sign-ins (with temporary passwords returned once) and the team share. The request is validated first (duplicate client name, duplicate sign-in emails, roles), then written in order. Parts the person lacks a permission for (`sites.edit`, `contracts.edit`, `team.manage`) are skipped and reported. Creating sign-ins requires a recent sign-in (`REAUTH`).
+
+## 16. Client portal files
+
+Files have an optional `shared` flag. Staff set it on upload or with "Show to client" (`setFileShared`, audited). Client roles use `portalFiles` and `portalDownload`, which read only files of their own client with `shared: true`.
+
+## 17. Interface components
+
+`dashboard/components/overlay.tsx`:
+- `Select`: a drop-in replacement for a native select (same props and `onChange(e.target.value)`), rendered as our own rounded list in a portal, with keyboard support, and a hidden input so `required` still validates.
+- `Dialog`: our own confirmation dialog.
+- `useBackClose(open, close)`: while an overlay is open, the browser Back button closes it first (a history entry is added when it opens and removed when it closes another way). `dismiss(after)` closes and then runs `after`, which is how menu links navigate without leaving a stray history entry.
+
+The dashboard header uses `.dash-header-fade` (blur plus a gradient mask) so content fades out under the floating bar.
+
+## 18. Branding and the documentation
+
+`src/lib/brand.ts` exposes `BRAND`, the product name used inside the dashboard. It defaults to "Webbora" and can be changed with the `VITE_BRAND` environment variable at build time. The public documentation at `/docs` is written for the product as IBMS and never names the company; it has its own plain page frame and skips the site loader. Its content is `src/lib/docs-content.ts`.
+
+## 19. Health check
+
+`/health` (`routes/health.ts`) reports whether the database can be reached and why not, without printing the connection string. Use it first when the dashboard shows an error after a deploy.

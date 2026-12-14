@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
+import { notifCol } from "../server/push";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { db } from "../server/db";
 import { audit } from "../server/audit";
 import { clientIp, newId, requireMember, who, type MemberDoc } from "../server/session";
-import { sha256 } from "../server/security";
+import { newToken, sha256 } from "../server/security";
 import { clientFor, logActivity, normaliseUrl, visibleClientIds, type ActivityDoc, type ClientDoc } from "../server/records";
 import type { ContractDoc } from "../server/contracts";
 import type { InvoiceDoc } from "../server/billing";
@@ -23,7 +24,7 @@ const body = z.object({
   title: z.string().trim().min(3).max(120), package: pkg,
   party: z.object({ name: z.string().trim().min(2).max(120), address: z.string().trim().max(200) }),
   scope: z.array(z.string().trim().min(1).max(160)).max(30),
-  phases: z.array(z.object({ id: z.string().min(1).max(40), name: z.string().trim().min(2).max(100), description: z.string().trim().max(600), amount: money })).min(1).max(8),
+  phases: z.array(z.object({ id: z.string().min(1).max(40), name: z.string().trim().min(2).max(100), description: z.string().trim().max(600), amount: money, dueOn: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).optional() })).min(1).max(8),
   fees: z.array(z.object({ id: z.string().min(1).max(40), label: z.string().trim().min(2).max(100), kind: z.enum(["once", "monthly", "yearly"]), amount: money.refine((n) => n > 0, "A fee needs an amount") })).max(12),
   terms: z.array(z.object({ heading: z.string().trim().min(2).max(80), body: z.string().trim().min(2).max(1500) })).max(20),
 });
@@ -50,7 +51,7 @@ async function tell(clientId: string, title: string, text: string, contractId: s
   const d = await db();
   const to = await d.collection<MemberDoc>("members").find({ clientId, status: "active" }).toArray();
   if (!to.length) return 0;
-  await d.collection<NotificationDoc>("notifications").insertMany(to.map((m) => ({ _id: newId(), memberId: m._id, title, body: text, link: `/dashboard/contracts/${contractId}`, at: new Date(), readAt: null, key: `contract|${contractId}|${Date.now()}` })));
+  await notifCol(d).insertMany(to.map((m) => ({ _id: newId(), memberId: m._id, title, body: text, link: `/dashboard/contracts/${contractId}`, at: new Date(), readAt: null, key: `contract|${contractId}|${Date.now()}` })));
   return to.length;
 }
 
@@ -71,7 +72,7 @@ export const getContract = createServerFn({ method: "GET" }).inputValidator(z.ob
   if (!c || (r.ids && !r.ids.includes(c.clientId)) || (r.client && c.status === "draft")) throw new Error("Contract not found.");
   const cl = await d.collection<ClientDoc>("clients").findOne({ _id: c.clientId });
   const staff = !r.client && cur.caps.has("contracts.edit");
-  return { contract: view(c, cl?.name ?? "Client"), can: { edit: staff && c.status === "draft", withdraw: staff && c.status === "sent", send: staff && c.status === "draft", delete: !r.client && cur.caps.has("records.delete"), supersede: staff && (c.status === "sent" || c.status === "signed"), comment: (r.client || staff) && (c.status === "sent" || c.status === "signed"), editParty: r.client && c.status === "sent" && cur.me.role === "client_owner", sign: r.client && c.status === "sent" && cur.me.role === "client_owner", progress: staff, client: r.client }, signerName: cur.me.name };
+  return { share: staff && c.share && c.share.expiresAt > new Date() ? { expiresAt: c.share.expiresAt.toISOString(), views: c.share.views } : null, contract: view(c, cl?.name ?? "Client"), can: { edit: staff && c.status === "draft", withdraw: staff && c.status === "sent", send: staff && c.status === "draft", delete: !r.client && cur.caps.has("records.delete"), supersede: staff && (c.status === "sent" || c.status === "signed"), comment: (r.client || staff) && (c.status === "sent" || c.status === "signed"), editParty: r.client && c.status === "sent" && cur.me.role === "client_owner", sign: r.client && c.status === "sent" && cur.me.role === "client_owner", progress: staff, client: r.client }, signerName: cur.me.name };
 });
 
 /** Earlier contracts closest to what is wanted, best first, so the sender can copy one and edit it. */
@@ -155,7 +156,7 @@ export const signContract = createServerFn({ method: "POST" }).inputValidator(z.
   const res = await col.updateOne({ _id: c._id, status: "sent" }, { $set: { status: "signed", signature: sig, updatedAt: now } });
   if (!res.modifiedCount) throw new Error("This contract is not open for signing.");
   const d = await db(), staff = await d.collection<MemberDoc>("members").find({ _id: { $in: [c.sentById ?? "", c.createdBy] }, status: "active" }).toArray();
-  if (staff.length) await d.collection<NotificationDoc>("notifications").insertMany(staff.map((m) => ({ _id: newId(), memberId: m._id, title: "Contract signed", body: `${data.name} signed ${c.title}.`, link: `/dashboard/contracts/${c._id}`, at: now, readAt: null, key: `signed|${c._id}` })));
+  if (staff.length) await notifCol(d).insertMany(staff.map((m) => ({ _id: newId(), memberId: m._id, title: "Contract signed", body: `${data.name} signed ${c.title}.`, link: `/dashboard/contracts/${c._id}`, at: now, readAt: null, key: `signed|${c._id}` })));
   await audit({ member: who(cur), action: "contract.signed", target: c.title, detail: `by ${data.name}`, ip: clientIp() });
   await d.collection<ActivityDoc>("activity").insertOne({ _id: newId(), clientId: c.clientId, at: now, byId: cur.me.id, byName: cur.me.name, kind: "contract", text: `Contract signed by ${data.name}` });
   return { ok: true as const };
@@ -207,7 +208,7 @@ export const addComment = createServerFn({ method: "POST" }).inputValidator(z.ob
   await col.updateOne({ _id: c._id }, { $set: set, $push: { comments: { at: new Date(), byName: cur.me.name, fromClient: r.client, text: data.text } } });
   if (r.client) {
     const staff = await d.collection<MemberDoc>("members").find({ _id: { $in: [c.sentById ?? "", c.createdBy] }, status: "active" }).toArray();
-    if (staff.length) await d.collection<NotificationDoc>("notifications").insertMany(staff.map((m) => ({ _id: newId(), memberId: m._id, title: "Comment on a contract", body: `${cur.me.name}: ${data.text.slice(0, 120)}`, link: `/dashboard/contracts/${c._id}`, at: new Date(), readAt: null, key: `cc|${c._id}|${Date.now()}` })));
+    if (staff.length) await notifCol(d).insertMany(staff.map((m) => ({ _id: newId(), memberId: m._id, title: "Comment on a contract", body: `${cur.me.name}: ${data.text.slice(0, 120)}`, link: `/dashboard/contracts/${c._id}`, at: new Date(), readAt: null, key: `cc|${c._id}|${Date.now()}` })));
   } else await tell(c.clientId, "Reply on your contract", data.text.slice(0, 160), c._id);
   await audit({ member: who(cur), action: "contract.comment", target: c.title, detail: data.party ? "details corrected" : "", ip: clientIp() });
   return { ok: true as const };
@@ -226,4 +227,42 @@ export const supersedeContract = createServerFn({ method: "POST" }).inputValidat
   await audit({ member: who(cur), action: "contract.superseded", target: `${c.title} for ${cl.name}`, detail: data.reason, ip: clientIp() });
   await logActivity(cur, c.clientId, "contract", `Contract replaced: ${c.title}`);
   return { ok: true as const };
+});
+
+/** Create (or replace) the read-only link for a contract. The link itself is shown once; only its hash is stored. */
+export const shareContractLink = createServerFn({ method: "POST" }).inputValidator(z.object({ id, days: z.number().int().min(1).max(90).default(14) })).handler(async ({ data }) => {
+  const cur = await requireMember("contracts.edit");
+  const col = (await db()).collection<ContractDoc>("contracts"), c = await col.findOne({ _id: data.id });
+  if (!c) throw new Error("Contract not found.");
+  const cl = await clientFor(cur, c.clientId);
+  const token = newToken(24), now = new Date();
+  await col.updateOne({ _id: c._id }, { $set: { share: { hash: sha256(token), expiresAt: new Date(now.getTime() + data.days * 86400e3), createdAt: now, byName: cur.me.name, views: 0 } } });
+  await audit({ member: who(cur), action: "contract.shared", target: `${c.title} for ${cl.name}`, detail: `read-only link, ${data.days} days`, ip: clientIp() });
+  await logActivity(cur, c.clientId, "contract", `Share link created for ${c.title}`);
+  return { path: `/share/contract/${token}`, expiresAt: new Date(now.getTime() + data.days * 86400e3).toISOString() };
+});
+
+export const revokeContractShare = createServerFn({ method: "POST" }).inputValidator(z.object({ id })).handler(async ({ data }) => {
+  const cur = await requireMember("contracts.edit");
+  const col = (await db()).collection<ContractDoc>("contracts"), c = await col.findOne({ _id: data.id });
+  if (!c) throw new Error("Contract not found.");
+  await clientFor(cur, c.clientId);
+  await col.updateOne({ _id: c._id }, { $set: { share: null } });
+  await audit({ member: who(cur), action: "contract.unshared", target: c.title, ip: clientIp() });
+  return { ok: true as const };
+});
+
+/** Public, no sign-in: what a person with the link may read. Nothing internal (ids, comments, addresses of staff, signature image). */
+export const sharedContract = createServerFn({ method: "GET" }).inputValidator(z.object({ token: z.string().min(20).max(80) })).handler(async ({ data }) => {
+  const col = (await db()).collection<ContractDoc>("contracts");
+  const c = await col.findOne({ "share.hash": sha256(data.token) });
+  if (!c || !c.share || c.share.expiresAt < new Date()) return { found: false as const };
+  void col.updateOne({ _id: c._id }, { $inc: { "share.views": 1 } }).catch(() => undefined);
+  const cl = await (await db()).collection<ClientDoc>("clients").findOne({ _id: c.clientId }, { projection: { name: 1 } });
+  return {
+    found: true as const, title: c.title, clientName: cl?.name ?? c.party.name, status: c.status, party: { name: c.party.name }, scope: c.scope,
+    phases: c.phases.map((p) => ({ name: p.name, description: p.description, amount: p.amount, dueOn: p.dueOn ?? "" })),
+    fees: c.fees.map((f) => ({ label: f.label, kind: f.kind, amount: f.amount })), terms: c.terms, total: phaseTotal(c.phases),
+    signedBy: c.signature ? { name: c.signature.name, at: c.signature.at.toISOString() } : null, expiresAt: c.share.expiresAt.toISOString(),
+  };
 });

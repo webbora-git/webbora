@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { Select } from "@/dashboard/components/overlay";
 import { useState } from "react";
 import { createMember, listMembers, resetMember, updateMember } from "@/dashboard/api/admin.functions";
 import { CHANNELS, CHANNEL_KEYS, channelsOf, type Channel } from "@/dashboard/lib/messages";
@@ -32,8 +33,8 @@ function Members() {
           <form className="grid gap-4 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); void act(async () => { const r = await createMember({ data: { name: f.name, email: f.email, role: f.role, ...(f.role.startsWith("client_") ? { clientId: f.clientId } : {}), ...(canRoute && !f.role.startsWith("client_") ? { channels: rt.channels, onlyClients: rt.clients } : {}) } }); setRt({ channels: null, clients: null }); setSecret({ who: f.email, pw: r.tempPassword }); setAdding(false); setF({ name: "", email: "", role: "support_agent", clientId: "" }); }); }}>
             <Field label="Name"><input className={inputCls} required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
             <Field label="Email"><input className={inputCls} type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-            <Field label="Role"><select className={inputCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{roles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</select></Field>
-            {f.role.startsWith("client_") && <Field label="Client" hint="Client sign-ins see only this client's own records."><select className={inputCls} required value={f.clientId} onChange={(e) => setF({ ...f, clientId: e.target.value })}><option value="">Choose a client</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>}
+            <Field label="Role"><Select className={inputCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{roles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</Select></Field>
+            {f.role.startsWith("client_") && <Field label="Client" hint="Client sign-ins see only this client's own records."><Select className={inputCls} required value={f.clientId} onChange={(e) => setF({ ...f, clientId: e.target.value })}><option value="">Choose a client</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>}
             {canRoute && !f.role.startsWith("client_") && <div className="sm:col-span-3"><RoutingPicker role={f.role} value={rt} onChange={setRt} clients={clients} /></div>}
             <div className="sm:col-span-3"><Btn type="submit">Create member</Btn></div>
           </form>
@@ -52,7 +53,7 @@ function Members() {
               {canManage && !self && (
                 <>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <select aria-label={`Role for ${m.name}`} className="rounded-full bg-surface px-3 py-2 text-sm ring-1 ring-ink/10" value={m.role} onChange={(e) => void act(() => updateMember({ data: { id: m.id, role: e.target.value } }))}>{roles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</select>
+                    <Select aria-label={`Role for ${m.name}`} className="rounded-full bg-surface px-3 py-2 text-sm ring-1 ring-ink/10" value={m.role} onChange={(e) => void act(() => updateMember({ data: { id: m.id, role: e.target.value } }))}>{roles.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</Select>
                     <Btn tone="light" onClick={() => setOpen(open === m.id ? null : m.id)}>Extra access</Btn>
                     {canRoute && !m.role.startsWith("client_") && <Btn tone="light" onClick={() => setOpen(open === `r${m.id}` ? null : `r${m.id}`)}>Client messages</Btn>}
                     <Btn tone="light" onClick={() => void act(async () => { const r = await resetMember({ data: { id: m.id, resetTwoFactor: false } }); setSecret({ who: m.email, pw: r.tempPassword }); })}>Reset password</Btn>

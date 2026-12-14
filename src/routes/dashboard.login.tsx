@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { BRAND } from "@/lib/brand";
 import { useState } from "react";
 import { login, setupOwner } from "@/dashboard/api/auth.functions";
-import { Btn, Card, Field, Notice, inputCls, message } from "@/dashboard/components/ui";
+import { Btn, Card, Field, Notice, PasswordInput, inputCls, message } from "@/dashboard/components/ui";
 
 export const Route = createFileRoute("/dashboard/login")({
   staticData: { sitemap: false },
@@ -31,7 +32,7 @@ function Login() {
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-center gap-3">
           <svg viewBox="0 0 32 32" aria-hidden="true" className="h-10 w-10"><rect width="32" height="32" rx="9" className="fill-foreground" /><path d="M8 11l3.6 10L16 13.5 20.4 21 24 11" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="stroke-card" /></svg>
-          <span className="text-xl font-medium">Webbora</span>
+          <span className="text-xl font-medium">{BRAND}</span>
         </div>
         <Card>
           <h1 className="text-center font-display text-3xl font-medium tracking-[-0.035em]">{needsSetup ? "Create the owner account" : "Sign in"}</h1>
@@ -39,7 +40,7 @@ function Login() {
           <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
             {needsSetup && <Field label="Your name"><input className={inputCls} value={f.name} onChange={(e) => set({ ...f, name: e.target.value })} autoComplete="name" required /></Field>}
             <Field label="Email"><input className={inputCls} type="email" value={f.email} onChange={(e) => set({ ...f, email: e.target.value })} autoComplete="username" required /></Field>
-            <Field label="Password" hint={needsSetup ? "At least 10 characters with a number." : undefined}><input className={inputCls} type="password" value={f.password} onChange={(e) => set({ ...f, password: e.target.value })} autoComplete={needsSetup ? "new-password" : "current-password"} required /></Field>
+            <Field label="Password" hint={needsSetup ? "At least 10 characters with a number." : undefined}><PasswordInput className={inputCls} value={f.password} onChange={(e) => set({ ...f, password: e.target.value })} autoComplete={needsSetup ? "new-password" : "current-password"} required /></Field>
             {needCode && <Field label="Six-digit code" hint="From your authenticator app, or a recovery code."><input className={inputCls} inputMode="numeric" autoFocus value={f.code} onChange={(e) => set({ ...f, code: e.target.value })} autoComplete="one-time-code" required /></Field>}
             {err && <Notice>{err}</Notice>}
             <Btn type="submit" className="w-full py-3" disabled={busy}>{busy ? "One moment…" : needsSetup ? "Create account" : needCode ? "Verify and sign in" : "Sign in"}</Btn>

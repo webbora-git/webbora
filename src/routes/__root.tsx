@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { THEME_SCRIPT } from "@/lib/theme";
 import appCss from "../styles.css?url";
 import { SiteLoader } from "@/components/SiteLoader";
 import { ImageFallbacks } from "@/components/ImageFallbacks";
@@ -85,9 +86,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      // The site is light only. These keep the phone's status bar, address bar and tab strip light to match, and stop browsers forcing dark mode on it.
-      { name: "color-scheme", content: "light" },
-      { name: "theme-color", content: "#ffffff" },
+      { name: "color-scheme", content: "light dark" },
+      { name: "theme-color", content: "oklch(0.955 0.007 80)", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "oklch(0.175 0.006 70)", media: "(prefers-color-scheme: dark)" },
       { title: "Webbora" },
       { name: "description", content: "Websites, web apps and integrated business management systems built for businesses in Kenya." },
       { name: "author", content: "Webbora" },
@@ -107,6 +108,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
     scripts: [
+      { children: THEME_SCRIPT },
       {
         type: "application/ld+json",
         children: JSON.stringify({
@@ -128,7 +130,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

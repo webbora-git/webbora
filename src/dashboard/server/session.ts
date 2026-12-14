@@ -10,6 +10,7 @@ export type SessionDoc = { _id: string; memberId: string; createdAt: Date; expir
 export type Me = { id: string; email: string; name: string; role: string; roleName: string; scope: string; caps: Capability[]; needs2fa: boolean; twoFactor: boolean; mustChangePassword: boolean; remind2fa: boolean };
 
 const COOKIE = "studio_session";
+const HINT = "studio_in";
 export const SESSION_HOURS = 12;
 export const clientIp = () => { try { return getRequestIP({ xForwardedFor: true }) ?? ""; } catch { return ""; } };
 
@@ -25,11 +26,14 @@ export async function startSession(memberId: string) {
   const now = new Date();
   await d.collection<SessionDoc>("sessions").insertOne({ _id: sha256(token), memberId, createdAt: now, expiresAt: new Date(now.getTime() + SESSION_HOURS * 3600e3), ip: clientIp(), ua: (getRequestHeader("user-agent") ?? "").slice(0, 200), recentAuthAt: now });
   setCookie(COOKIE, token, { httpOnly: true, secure: process.env["NODE_ENV"] === "production", sameSite: "lax", path: "/", maxAge: SESSION_HOURS * 3600 });
+  // A readable marker with no secret in it: lets the public site know to ask whether to show a Dashboard button.
+  setCookie(HINT, "1", { httpOnly: false, secure: process.env["NODE_ENV"] === "production", sameSite: "lax", path: "/", maxAge: SESSION_HOURS * 3600 });
 }
 export async function endSession() {
   const t = getCookie(COOKIE);
   if (t) (await db()).collection<SessionDoc>("sessions").deleteOne({ _id: sha256(t) }).catch(() => undefined);
   deleteCookie(COOKIE, { path: "/" });
+  deleteCookie(HINT, { path: "/" });
 }
 export async function revokeMemberSessions(memberId: string, except?: string) {
   const d = await db();

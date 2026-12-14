@@ -89,7 +89,7 @@ function Chat({ initial }: { initial?: string | undefined }) {
           <div className="fade-swap mt-2 w-full space-y-2">
             <input className="chat-input" type="text" inputMode="email" value={contactInfo} onChange={(e) => setContactInfo(e.target.value)} placeholder="Your phone number or email" aria-label="Your phone number or email" autoComplete="tel" maxLength={120} />
             <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
-            {err && <p role="alert" className="text-[0.85rem] text-red-600">{err}</p>}
+            {err && <p role="alert" className="text-[0.85rem] text-bad-ink">{err}</p>}
             <button type="button" className="handoff" data-kind="send" disabled={state === "sending"} onClick={() => void submit()}><Send className="h-4 w-4" />{state === "sending" ? "Sending…" : "Send to the team"}</button>
           </div>
         )}

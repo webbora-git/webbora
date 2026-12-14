@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { Select } from "@/dashboard/components/overlay";
 import { useEffect, useState } from "react";
 import { clientSites, createWork, listWork, updateWork, SEVERITY, WORK_KINDS, WORK_STATUS } from "@/dashboard/api/maintenance.functions";
 import { niceDate } from "@/dashboard/components/renewal-bits";
@@ -29,10 +30,10 @@ function Maintenance() {
       {adding && (
         <Card className="mb-3">
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(() => createWork({ data: { ...f, siteId: f.siteId || null } })).then((ok) => ok && (setAdding(false), setF({ ...f, title: "", details: "", shareWithClient: false }))); }}>
-            <Field label="Client"><select className={inputCls} value={f.clientId} onChange={(e) => setF({ ...f, clientId: e.target.value, siteId: "" })}>{d.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-            <Field label="Site" hint="Optional."><select className={inputCls} value={f.siteId} onChange={(e) => setF({ ...f, siteId: e.target.value })}><option value="">Whole client</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
-            <Field label="Kind"><select className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as typeof f.kind })}>{Object.entries(WORK_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-            <Field label="Severity"><select className={inputCls} value={f.severity} onChange={(e) => setF({ ...f, severity: e.target.value as typeof f.severity })}>{Object.entries(SEVERITY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+            <Field label="Client"><Select className={inputCls} value={f.clientId} onChange={(e) => setF({ ...f, clientId: e.target.value, siteId: "" })}>{d.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+            <Field label="Site" hint="Optional."><Select className={inputCls} value={f.siteId} onChange={(e) => setF({ ...f, siteId: e.target.value })}><option value="">Whole client</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
+            <Field label="Kind"><Select className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as typeof f.kind })}>{Object.entries(WORK_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+            <Field label="Severity"><Select className={inputCls} value={f.severity} onChange={(e) => setF({ ...f, severity: e.target.value as typeof f.severity })}>{Object.entries(SEVERITY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
             <div className="sm:col-span-2"><Field label="What it is"><input className={inputCls} required minLength={3} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field></div>
             <Field label="Date"><input type="date" className={inputCls} required value={f.on} onChange={(e) => setF({ ...f, on: e.target.value })} /></Field>
             <label className="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" checked={f.shareWithClient} onChange={(e) => setF({ ...f, shareWithClient: e.target.checked })} /> Show to the client</label>
@@ -66,7 +67,7 @@ function Row({ i, open, toggle, canEdit, run }: { i: Item; open: boolean; toggle
           {i.updates.length > 0 && <ul className="grid gap-1">{i.updates.map((u, k) => <li key={k}><b className="font-medium">{u.byName}</b> <span className="text-taupe">{when(u.at)}</span><br />{u.text}</li>)}</ul>}
           {canEdit && (
             <form className="grid gap-3 border-t border-ink/10 pt-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(() => updateWork({ data: { id: i.id, status, text, shareWithClient: share } })).then((ok) => ok && setText("")); }}>
-              <Field label="Status"><select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>{Object.entries(WORK_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+              <Field label="Status"><Select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>{Object.entries(WORK_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
               <label className="flex items-center gap-2 self-end pb-3"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Show to the client</label>
               <div className="sm:col-span-2"><Field label="Add a note" hint="Optional."><input className={inputCls} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /></Field></div>
               <div className="sm:col-span-2"><Btn type="submit">Save update</Btn></div>

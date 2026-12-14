@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { Select } from "@/dashboard/components/overlay";
 import { useEffect, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { assignableMembers, listClients, saveClient, searchAll } from "@/dashboard/api/clients.functions";
@@ -31,7 +32,7 @@ function Clients() {
   }, [q, status]);
   return (
     <>
-      <PageTitle title="Clients">{canEdit && <Btn onClick={() => setAdding(!adding)}>{adding ? "Close" : "Add client"}</Btn>}</PageTitle>
+      <PageTitle title="Clients">{canEdit && <span className="flex gap-2"><Link to="/dashboard/onboard" className="inline-flex h-11 items-center rounded-xl bg-ink px-5 text-sm font-bold text-cream">Onboard a client</Link><Btn tone="light" onClick={() => setAdding(!adding)}>{adding ? "Close" : "Quick add"}</Btn></span>}</PageTitle>
       {err && <div className="mb-3"><Notice>{err}</Notice></div>}
       {adding && (
         <Card className="mb-3">
@@ -41,7 +42,7 @@ function Clients() {
       <Card className="mb-3">
         <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
           <Field label="Search everything"><input className={inputCls} type="search" placeholder="Client, contact, project, site or phone" value={q} onChange={(e) => setQ(e.target.value)} /></Field>
-          <Field label="Status"><select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option>{["lead", "active", "paused", "closed"].map((s) => <option key={s} value={s}>{s[0]!.toUpperCase() + s.slice(1)}</option>)}</select></Field>
+          <Field label="Status"><Select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option>{["lead", "active", "paused", "closed"].map((s) => <option key={s} value={s}>{s[0]!.toUpperCase() + s.slice(1)}</option>)}</Select></Field>
         </div>
       </Card>
       {rows.length === 0 ? <Card><p className="text-sm text-taupe">{q || status ? "No clients match." : "No clients yet."}</p></Card> : (

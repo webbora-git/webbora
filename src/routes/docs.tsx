@@ -1,27 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SiteShell } from "@/components/SiteShell";
 import { DocsSections } from "@/components/DocsSections";
+
+const T = "IBMS documentation", D = "How the integrated business management system works: clients, renewals, billing, contracts, maintenance, messaging, the client portal, roles and security.";
 
 export const Route = createFileRoute("/docs")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "Webbora guide | Webbora" },
-      { name: "description", content: "How to use Webbora: clients, renewals, billing, contracts, maintenance and messages, with screenshots on computer and phone." },
-      { property: "og:title", content: "Webbora guide | Webbora" },
+      { title: T },
+      { name: "description", content: D },
+      { name: "author", content: "IBMS" },
+      { property: "og:title", content: T },
+      { property: "og:description", content: D },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "/docs" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "/docs" }],
   }),
-  component: Docs,
+  component: DocsSections,
 });
-
-function Docs() {
-  return (
-    <SiteShell>
-      <DocsSections />
-    </SiteShell>
-  );
-}
