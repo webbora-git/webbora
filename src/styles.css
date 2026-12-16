@@ -1156,7 +1156,10 @@ footer::before { content: ""; display: table; }
 /* More work: same card as the featured ones, without sticky stacking */
 .work-list { display: flex; flex-direction: column; gap: clamp(2rem, 4vw, 3rem); }
 .work-card { position: relative; }
-/* Wide screens: the picture fills the card height, same as the featured case studies */
+/* Wide screens: the picture stops short so paper runs well below it before the bottom fade */
+@media (min-width: 1024px) {
+  .work-card .prod-card-media { align-self: start; min-height: 0; aspect-ratio: 4 / 3; }
+}
 
 /* Blur stability: give every frosted surface its own GPU layer so the blur does not lag, smear or flash while scrolling */
 :is(.rib, .nav-blur-zone, .chip, .chip-dark, .badge[data-tone="glass"], .frost-card, .glass-tile, .prod-veil, .story-float, .tag-glass, .contact-card, .dock-btn, .dock-tip, .about-ai-panel) {
@@ -1185,6 +1188,11 @@ footer::before { content: ""; display: table; }
 
 /* Contact "What happens next": cards follow their text, no empty space */
 .glass-tile.next-tile { min-height: 0; padding: 1.5rem; justify-content: flex-start; }
+
+/* More work, mid-wide screens: picture is square so it is not short, but paper still shows below it */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .work-card .prod-card-media { align-self: start; aspect-ratio: 1 / 1; min-height: 0; }
+}
 
 /* Terms / Privacy: painted gradient fills the whole screen behind the page (no photo), fixed so it stays put while scrolling */
 .legal-bg { position: fixed; inset: 0; z-index: -1; background: var(--surface); }

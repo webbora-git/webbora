@@ -29,7 +29,13 @@ export const setupOwner = createServerFn({ method: "POST" })
     const bad = passwordProblem(data.password);
     if (bad) throw new Error(bad);
     const id = newId();
+    // One atomic claim: a fixed _id can be inserted only once, so two simultaneous requests cannot both become owner.
+    const claim = d.collection<{ _id: string }>("meta");
+    try { await claim.insertOne({ _id: "first-owner", at: new Date() } as never); }
+    catch { throw new Error("The owner account already exists."); }
+    try {
     await d.collection<MemberDoc>("members").insertOne({ _id: id, email: data.email, name: data.name, role: "owner", extraCaps: [], passwordHash: hashPassword(data.password), mustChangePassword: false, totp: null, status: "active", clientId: null, createdAt: new Date(), lastSignInAt: new Date(), failedAttempts: 0, lockedUntil: null });
+    } catch (e) { await claim.deleteOne({ _id: "first-owner" }); throw e; }
     await audit({ member: { id, name: data.name }, action: "member.owner.created", target: data.email, ip: clientIp() });
     await startSession(id);
     return { ok: true as const };
@@ -82,7 +88,7 @@ export const reauth = createServerFn({ method: "POST" }).inputValidator(z.object
 export const changePassword = createServerFn({ method: "POST" })
   .inputValidator(z.object({ current: z.string().max(200), next: z.string().max(200) }))
   .handler(async ({ data }) => {
-    const cur = await requireMember();
+    const cur = await requireMember(undefined, { allowTempPassword: true });
     if (!verifyPassword(data.current, cur.member.passwordHash)) throw new Error("Your current password is not right.");
     const bad = passwordProblem(data.next);
     if (bad) throw new Error(bad);
@@ -112,12 +118,12 @@ export const confirm2fa = createServerFn({ method: "POST" }).inputValidator(z.ob
 });
 
 export const mySessions = createServerFn({ method: "GET" }).handler(async () => {
-  const cur = await requireMember();
+  const cur = await requireMember(undefined, { allowTempPassword: true });
   const rows = await (await db()).collection<SessionDoc>("sessions").find({ memberId: cur.me.id }).sort({ createdAt: -1 }).toArray();
   return rows.map((s) => ({ id: s._id, createdAt: s.createdAt.toISOString(), ip: s.ip, ua: s.ua, current: s._id === cur.session._id }));
 });
 export const revokeSession = createServerFn({ method: "POST" }).inputValidator(z.object({ id: z.string().max(100) })).handler(async ({ data }) => {
-  const cur = await requireMember();
+  const cur = await requireMember(undefined, { allowTempPassword: true });
   await (await db()).collection<SessionDoc>("sessions").deleteOne({ _id: data.id, memberId: cur.me.id });
   await audit({ member: who(cur), action: "auth.session.revoked", ip: clientIp() });
   return { ok: true as const };

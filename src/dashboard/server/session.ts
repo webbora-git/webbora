@@ -56,9 +56,12 @@ export async function currentMember() {
 }
 
 /** Every server function calls this with the capability it needs. No capability, no data. */
-export async function requireMember(cap?: Capability | Capability[]) {
+export async function requireMember(cap?: Capability | Capability[], opts?: { allowTempPassword?: boolean }) {
   const cur = await currentMember();
   if (!cur) throw new Error("Please sign in.");
+  // A temporary password only gets you as far as choosing your own. Enforced here, not just in the router,
+  // so a direct server-function request cannot skip the change.
+  if (cur.member.mustChangePassword && !opts?.allowTempPassword) throw new Error("Choose your own password first.");
   if (cap) {
     const need = Array.isArray(cap) ? cap : [cap];
     if (!need.every((c) => cur.caps.has(c))) {

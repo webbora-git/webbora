@@ -32,7 +32,7 @@ function Hero() {
         <div className="grid items-end gap-12 lg:grid-cols-[1.25fr_1fr]">
           <div className="text-left">
             <span className="chip-dark rise"><Sparkles className="h-3.5 w-3.5" />About Webbora</span>
-            <h1 className="mt-6 font-display text-[clamp(2rem,4.2vw,3.5rem)] font-semibold leading-[1.05]" aria-live="polite">
+            <h1 className="mt-6 font-display text-[clamp(2.5rem,5.6vw,4.75rem)] font-semibold leading-[1.05]" aria-live="polite">
               <span key={`a${step}`} className="rise block" style={{ animationDelay: "50ms" }}>{titles[step]?.[0]}</span>
               <span key={`b${step}`} className="rise block" style={{ animationDelay: "180ms" }}>{step === 0 ? <span className="text-cocoa-hero">{titles[step]?.[1]}</span> : titles[step]?.[1]}</span>
             </h1>

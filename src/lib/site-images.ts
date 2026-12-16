@@ -4,25 +4,26 @@ import valley from "@/assets/painted-valley.jpg";
 import peaks from "@/assets/painted-peaks.jpg";
 import pines from "@/assets/painted-pines.jpg";
 import clouds from "@/assets/painted-clouds.jpg";
-const studio = "/missing/studio-sunset.jpg"; // picture not in archive: its gradient shows until the file is added
-const mockWeb = "/missing/mock-websites.jpg"; // picture not in archive: its gradient shows until the file is added
-const mockApp = "/missing/mock-webapps.jpg"; // picture not in archive: its gradient shows until the file is added
-const mockSys = "/missing/mock-systems.jpg"; // picture not in archive: its gradient shows until the file is added
-const mockAi = "/missing/mock-ai.jpg"; // picture not in archive: its gradient shows until the file is added
-const founder = "/missing/founder-portrait.jpg"; // picture not in archive: its gradient shows until the file is added
-const midnight = "/missing/midnight-news.jpg"; // picture not in archive: its gradient shows until the file is added
-const shop = "/missing/case-retail.jpg"; // picture not in archive: its gradient shows until the file is added
-const school = "/missing/case-schools.jpg"; // picture not in archive: its gradient shows until the file is added
-const hospital = "/missing/case-clinics.jpg"; // picture not in archive: its gradient shows until the file is added
-const eliteWood = "/missing/work-elitewood.jpg"; // picture not in archive: its gradient shows until the file is added
-const hodii = "/missing/work-hodii.jpg"; // picture not in archive: its gradient shows until the file is added
-const trucking = "/missing/work-trucking.jpg"; // picture not in archive: its gradient shows until the file is added
-const laundry = "/missing/work-laundry.jpg"; // picture not in archive: its gradient shows until the file is added
-const moving = "/missing/work-moving.jpg"; // picture not in archive: its gradient shows until the file is added
-const juice = "/missing/work-juice.jpg"; // picture not in archive: its gradient shows until the file is added
-const charity = "/missing/work-charity.jpg"; // picture not in archive: its gradient shows until the file is added
-const burger = "/missing/work-burger.jpg"; // picture not in archive: its gradient shows until the file is added
-const vegetables = "/missing/work-vegetables.jpg"; // picture not in archive: its gradient shows until the file is added
+import ibmsShowcase from "@/assets/ibms-showcase.jpg";
+import studio from "@/assets/studio-sunset.jpg";
+import mockWeb from "@/assets/mock-websites.jpg";
+import mockApp from "@/assets/mock-webapps.jpg";
+import mockSys from "@/assets/mock-systems.jpg";
+import mockAi from "@/assets/mock-ai.jpg";
+import founder from "@/assets/founder-portrait.jpg";
+import midnight from "@/assets/midnight-news.jpg";
+import shop from "@/assets/case-retail.jpg";
+import school from "@/assets/case-schools.jpg";
+import hospital from "@/assets/case-clinics.jpg";
+import eliteWood from "@/assets/work-elitewood.jpg";
+import hodii from "@/assets/hodii-showcase.jpg";
+import trucking from "@/assets/work-trucking.jpg";
+import laundry from "@/assets/work-laundry.jpg";
+import moving from "@/assets/work-moving.jpg";
+import juice from "@/assets/work-juice.jpg";
+import charity from "@/assets/work-charity.jpg";
+import burger from "@/assets/work-burger.jpg";
+import vegetables from "@/assets/work-vegetables.jpg";
 
 export type SiteImage = { src: string; alt: string; ph?: string };
 
@@ -77,6 +78,13 @@ export const products = {
   },
 } satisfies Record<string, SiteImage>;
 
+/** The real IBMS dashboard: the client record on a laptop, the overview in dark, and billing on a phone. */
+export const ibms: SiteImage = {
+  src: ibmsShowcase,
+  ph: "var(--ph-systems)",
+  alt: "The IBMS dashboard: a client record on a laptop, the overview in dark mode beside it and the billing page on a phone.",
+};
+
 export const cases = {
   retail: {
     src: shop,
@@ -118,7 +126,7 @@ export const featuredWork = {
   hodii: {
     src: hodii,
     ph: "var(--ph-hodii)",
-    alt: "A modern two-storey family home with stone cladding, large windows and a green lawn in a leafy Nairobi suburb, the kind of house listed on Hodii.",
+    alt: "The Hodii website: a grid of listings with photos, a listing page with its gallery and enquiry form, and the listings on a phone.",
   },
 } satisfies Record<string, SiteImage>;
 

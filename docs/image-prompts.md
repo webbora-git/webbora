@@ -59,3 +59,9 @@ The `alt` text in `site-images.ts` is a short description for screen readers, no
 - **charity**: Volunteers handing out flour and exercise books from a white pickup outside a freshly painted rural primary school, pupils in blue uniforms watching.
 - **burger**: Stylish Westlands burger kitchen, chef smashing patties, two cheeseburgers and fries on the steel pass, warm moody light.
 - **vegetables**: Clean packing shed in Limuru on a misty morning, worker packing a kraft box with sukuma wiki, cabbage, tomatoes and carrots, green hills behind.
+
+## IBMS case study image (src/assets/ibms-showcase.jpg)
+Not generated: it is made from real IBMS screenshots (client record on a laptop, overview in dark mode, billing on a phone) on a soft lilac background, 1536 x 1024. Keep everything inside the middle 600 px, because the card crops the sides (the card layout is unchanged from the original). Redo it whenever the dashboard changes a lot.
+
+## Hodii case study image (src/assets/hodii-showcase.jpg)
+Made from screenshots of the Hodii code running locally with test listings. The house photos come from a public GitHub research dataset (emanhamed/Houses-dataset: US houses, some with MLS watermarks), so they are stand-ins. Replace this image with screenshots of the live hodii.co.ke before launch. Keep everything inside the middle 600 px, because the card crops the sides.

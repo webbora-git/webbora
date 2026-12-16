@@ -1,6 +1,6 @@
 // Case studies shown on the /portfolio page. Featured = real client work with live links.
 // "More work" entries are stand-ins until the owner supplies the real projects (url: null = link not live yet).
-import { featuredWork, moreWork, products } from "@/lib/site-images";
+import { featuredWork, moreWork, products, ibms } from "@/lib/site-images";
 import type { SiteImage } from "@/lib/site-images";
 
 export type CaseStudy = {
@@ -23,7 +23,7 @@ export const featured: CaseStudy[] = [
     tags: ["House listings", "Map search", "Verified agents"],
   },
   {
-    name: "IBMS", kind: "Integrated business management system", url: null, docsUrl: "/docs", img: products.systems,
+    name: "IBMS", kind: "Integrated business management system", url: null, docsUrl: "/docs", img: ibms,
     lead: "One system for the whole customer side of a business: clients, renewals, invoices and payments, contracts signed online, maintenance and team messaging.",
     detail: "Agencies, service firms and growing companies usually run on contacts in a phone, deadlines in someone's head, invoices in Excel and decisions in WhatsApp groups. IBMS brings those into one private system. Every customer has one record with their people, projects, renewals and files. Reminders come before anything expires. Invoices and payments are kept in Kenya shillings, contracts are split into phases and signed online, and customers have their own login where they see their invoices, contracts and shared files and message the right desk. The team has a notice board and private messages, roles decide who sees what, every sensitive action is written to an audit log, and it installs on a phone like an app. The full guide is in the documentation.",
     tags: ["Clients & renewals", "Billing & contracts", "Client portal & messages"],
