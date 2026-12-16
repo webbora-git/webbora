@@ -11,7 +11,7 @@ import { experienceYears } from "@/lib/site-facts";
 const steps = ["Who we are", "Our team", "AI-assisted", "Why Webbora"];
 const titles: [string, string][] = [
   ["Hi, we're", "Webbora."],
-  ["We are a team of", "more than 200 engineers."],
+  ["We are a team of", "more than 50 developers."],
   ["Human engineers,", "AI-assisted speed."],
   ["Fast, scalable", "and fair."],
 ];
@@ -30,13 +30,13 @@ function Hero() {
       <HeroRipples />
       <div className="page-hero-body about-hero-body relative mx-auto w-[var(--site-w)] max-w-full pb-6 text-on-dark sm:pb-8 lg:pb-10">
         <div className="grid items-end gap-12 lg:grid-cols-[1.25fr_1fr]">
-          <div className="text-left">
+          <div className="text-center lg:text-left">
             <span className="chip-dark rise"><Sparkles className="h-3.5 w-3.5" />About Webbora</span>
             <h1 className="mt-6 font-display text-[clamp(2.5rem,5.6vw,4.75rem)] font-semibold leading-[1.05]" aria-live="polite">
               <span key={`a${step}`} className="rise block" style={{ animationDelay: "50ms" }}>{titles[step]?.[0]}</span>
               <span key={`b${step}`} className="rise block" style={{ animationDelay: "180ms" }}>{step === 0 ? <span className="text-cocoa-hero">{titles[step]?.[1]}</span> : titles[step]?.[1]}</span>
             </h1>
-            <p key={`p${step}`} className="rise mt-5 max-w-xl text-[clamp(1rem,1.6vw,1.25rem)] text-on-dark/75" style={{ animationDelay: "320ms" }}>{lines[step]}</p>
+            <p key={`p${step}`} className="rise mx-auto mt-5 max-w-xl text-[clamp(1rem,1.6vw,1.25rem)] text-on-dark/75 lg:mx-0" style={{ animationDelay: "320ms" }}>{lines[step]}</p>
             <div className="rise mt-9" style={{ animationDelay: "450ms" }}>
               <ChatLink label="Start a project" className="btn-dark" onMouseMove={magnet} onMouseLeave={unmagnet}>Start a project<ArrowRight className="btn-arrow h-4 w-4" /></ChatLink>
             </div>
@@ -70,12 +70,12 @@ function Hero() {
 }
 
 function Story() {
-  const facts = [{ n: "200+", l: "Software engineers" }, { n: "120+", l: "Projects delivered" }, { n: "100%", l: "Online" }];
+  const facts = [{ n: "50+", l: "Software developers" }, { n: "120+", l: "Projects delivered" }, { n: "100%", l: "Online" }];
   return (
     <section className="mx-auto w-[var(--site-w)] max-w-full pt-[clamp(4rem,8vw,7rem)] pb-[clamp(6rem,11vw,10rem)]">
       <div className="mx-auto max-w-4xl text-center">
         <h2 className="reveal display-title text-cocoa">About us</h2>
-        <p className="reveal lede mx-auto mt-8 max-w-2xl">Webbora is a software company that works fully online. We build websites, web apps, integrated business management systems and AI tools for businesses that need software they can depend on. We started as a few engineers doing projects for local businesses in Kenya, and in {experienceYears} years we've grown to more than 200 people.</p>
+        <p className="reveal lede mx-auto mt-8 max-w-2xl">Webbora is a software company that works fully online. We build websites, web apps, integrated business management systems and AI tools for businesses that need software they can depend on. We started as a few engineers doing projects for local businesses in Kenya, and in {experienceYears} years we've grown to more than 50 developers.</p>
         <p className="reveal lede mx-auto mt-6 max-w-2xl">Our engineers work from wherever they are. Every project gets its own team, and that team stays on it. Your project doesn't wait in a queue behind someone else's, and the people who start it are the ones who finish it.</p>
         <div className="reveal story-stats mt-16">
           {facts.map((f, i) => (
@@ -88,28 +88,16 @@ function Story() {
 }
 
 function Founder() {
-  // Same markup and classes as a single product card on the home page, so it looks identical.
+  // The founder in his own words, in the first person. Centred on every screen size.
   return (
     <section className="mx-auto w-[var(--site-w)] max-w-full pb-[clamp(7rem,12vw,11rem)]">
-      <article className="reveal founder-card" data-tone="cocoa">
-        <div className="prod-card-copy">
-          <div className="flex items-start justify-between gap-4">
-            <span className="prod-card-num" aria-hidden="true">AM</span>
-            <span className="prod-card-kicker"><span className="prod-card-dot" />Founder &amp; CEO</span>
-          </div>
-          <h2 className="prod-card-title">Alexander Mbelenzi</h2>
-          <p className="prod-card-lead">Alexander is an AI native software developer and he leads every team at Webbora, as well as client coordination and management. <span className="day-muted">He started building websites for local businesses while he was still in school, and he still reads the code and approves the design of every project before it goes live.</span></p>
-          <div className="prod-card-foot">
-            <p className="prod-card-meta"><span>Leads</span>Every Webbora team</p>
-            <SplitBtn>Start a project</SplitBtn>
-          </div>
-        </div>
-        <div className="prod-card-media">
-          <img src={people.founder.src} alt={people.founder.alt} width={1024} height={1024} loading="lazy" />
-          <div className="prod-card-tags">{["AI native software developer", "Team lead", "Client coordination"].map((t) => <span key={t} className="prod-tag">{t}</span>)}</div>
-          <span className="prod-card-count" aria-hidden="true">Founder</span>
-        </div>
-      </article>
+      <div className="mx-auto max-w-3xl text-center">
+        <img src={people.founder.src} alt={people.founder.alt} width={1024} height={1024} loading="lazy" className="reveal mx-auto size-28 rounded-full object-cover shadow-lg sm:size-32" />
+        <h2 className="reveal display-title mt-8 text-cocoa">Hi there, I'm Alex.</h2>
+        <p className="reveal lede mx-auto mt-8 max-w-2xl">I'm the founder of Webbora, and today I'm also the team leader. I started out building websites for small businesses, and over the years that has grown into a team of more than 50 developers.</p>
+        <p className="reveal lede mx-auto mt-6 max-w-2xl">I still read the code and approve the design of every project before it goes live. Looking forward to working with you.</p>
+        <div className="reveal mt-10 flex justify-center"><SplitBtn>Start a project</SplitBtn></div>
+      </div>
     </section>
   );
 }

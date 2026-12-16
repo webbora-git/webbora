@@ -125,7 +125,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
             {navItems.map((n) => (<NavLink key={n.l} n={n} className="nav-link"><Bold t={n.l} /></NavLink>))}
           </nav>
           <div className="flex items-center justify-end gap-1">
-            <ThemeToggle />
             {inDash && <Link to="/dashboard" className="btn-light btn-compact nav-contact ml-2">Dashboard</Link>}
             <Link to="/contact" className="btn-dark btn-compact nav-contact ml-2" onMouseMove={magnet} onMouseLeave={unmagnet}>Contact us<ArrowRight className="btn-arrow h-4 w-4" /></Link>
             <SiteButton
@@ -187,6 +186,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <a href={whatsappLink(contextMessage(pathname, "Start a project"))} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" className="social"><WhatsAppIcon className="h-4 w-4" /></a>
               <a href={`mailto:${contact.emails[inboxForPath(pathname)]}`} aria-label={`Email ${contact.emails[inboxForPath(pathname)]}`} className="social"><Mail className="h-4 w-4" /></a>
               {Object.entries(contact.socials).map(([k, url]) => (<a key={k} href={url} target="_blank" rel="noopener noreferrer" aria-label={k} className="social">{k.slice(0, 1).toUpperCase()}</a>))}
+              <ThemeToggle className="ml-2" />
               <button type="button" className="foot-link ml-3 items-center gap-1.5" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
                 <Bold t="Back to top" /><ArrowUp className="h-4 w-4" />
               </button>

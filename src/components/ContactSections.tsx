@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearch } from "@tanstack/react-router";
 import { Clock, Globe, Headphones, Mail, Send } from "lucide-react";
 import { paintings } from "@/lib/site-images";
-import { contact, emailLink, inboxForMessage, whatsappLink } from "@/lib/contact";
+import { contact, emailLink, whatsappLink } from "@/lib/contact";
 import { PageArt, WhatsAppIcon } from "@/components/site-ui";
-import { submitEnquiry } from "@/dashboard/api/messages.functions";
 
 type Msg = { from: "us" | "you"; text: string };
+
+const reply = "Thanks, got it. To reach the team, message us on WhatsApp or send an email using the contact options on this page. We reply within minutes, and never later than 24 hours.";
 
 const topics = ["I need a website", "I need a web app or system", "I have a question about pricing", "I need help with my project"];
 const promises = [
@@ -20,18 +21,16 @@ const next = [
   { k: "Free call and a fixed quote", d: "A short video call, then a clear price and timeline." },
 ];
 
-/** Chat: the visitor writes here, then sends the conversation to the team on WhatsApp or by email. */
+/** Chat: the visitor writes here. WhatsApp and email are the contact cards next to and below it. */
 function Chat({ initial }: { initial?: string | undefined }) {
-  // A button elsewhere on the site can hand over a first message. It appears as the visitor's own message, and the hand-off buttons are ready straight away.
+  // A button elsewhere on the site can hand over a first message. It appears as the visitor's own message.
   const [msgs, setMsgs] = useState<Msg[]>(() => [
     { from: "us", text: "Hi, karibu to Webbora. Tell us what you want to build, or pick one of the options below." },
-    ...(initial ? [{ from: "you" as const, text: initial }, { from: "us" as const, text: "Thanks, got it. Add your name and any details, then send it to us on WhatsApp or by email below. We reply within minutes, and never later than 24 hours." }] : []),
+    ...(initial ? [{ from: "you" as const, text: initial }, { from: "us" as const, text: reply }] : []),
   ]);
   const [text, setText] = useState("");
-  const [name, setName] = useState("");
   const [typing, setTyping] = useState(false);
   const [ready, setReady] = useState(!!initial);
-  const [contactInfo, setContactInfo] = useState(""), [trap, setTrap] = useState(""), [state, setState] = useState<"idle" | "sending" | "sent">("idle"), [err, setErr] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -48,25 +47,11 @@ function Chat({ initial }: { initial?: string | undefined }) {
     timer.current = setTimeout(() => {
       setTyping(false);
       setReady(true);
-      setMsgs((m) => [...m, { from: "us", text: "Thanks, got it. Send it to us on WhatsApp or by email below and we'll reply within minutes, and never later than 24 hours." }]);
+      setMsgs((m) => [...m, { from: "us", text: reply }]);
     }, 1100);
   };
   const onSubmit = (e: FormEvent) => { e.preventDefault(); send(text); };
-
-  const yours = msgs.filter((m) => m.from === "you").map((m) => m.text).join("\n");
-  const body = `${name.trim() ? `Hi Webbora, I'm ${name.trim()}.` : "Hi Webbora,"}\n\n${yours}`;
   const started = msgs.some((m) => m.from === "you");
-  const inbox = inboxForMessage(yours);
-  const subject = inbox === "support" ? "Support request" : inbox === "info" ? "General question" : "New project enquiry";
-
-  const submit = async () => {
-    setErr(""); setState("sending");
-    const desk = inbox === "support" ? "support" : /\b(invoice|billing|payment)\b/i.test(yours) ? "finance" : "business";
-    try {
-      await submitEnquiry({ data: { name, contact: contactInfo, message: yours, desk, path: typeof location === "undefined" ? "/contact" : (document.referrer ? new URL(document.referrer).pathname : "/contact"), website: trap } });
-      setState("sent"); setMsgs((m) => [...m, { from: "us", text: `Thank you${name.trim() ? `, ${name.trim()}` : ""}. Your message is with the team and we will reply on ${contactInfo.trim()} within minutes, and never later than 24 hours.` }]);
-    } catch (e) { setState("idle"); setErr(e instanceof Error ? e.message : "Could not send. Try WhatsApp instead."); }
-  };
 
   return (
     <div id="chat" className="chat-panel">
@@ -85,27 +70,10 @@ function Chat({ initial }: { initial?: string | undefined }) {
             {topics.map((t) => <button key={t} type="button" className="topic-chip" onClick={() => send(t)}>{t}</button>)}
           </div>
         )}
-        {ready && state !== "sent" && (
-          <div className="fade-swap mt-2 w-full space-y-2">
-            <input className="chat-input" type="text" inputMode="email" value={contactInfo} onChange={(e) => setContactInfo(e.target.value)} placeholder="Your phone number or email" aria-label="Your phone number or email" autoComplete="tel" maxLength={120} />
-            <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
-            {err && <p role="alert" className="text-[0.85rem] text-bad-ink">{err}</p>}
-            <button type="button" className="handoff" data-kind="send" disabled={state === "sending"} onClick={() => void submit()}><Send className="h-4 w-4" />{state === "sending" ? "Sending…" : "Send to the team"}</button>
-          </div>
-        )}
-        {ready && (
-          <div className="fade-swap mt-2 flex flex-wrap gap-2">
-            <a className="handoff" data-kind="wa" href={whatsappLink(body)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon className="h-4 w-4" />Send on WhatsApp</a>
-            <a className="handoff" href={emailLink(subject, body, inbox)}><Mail className="h-4 w-4" />Email {contact.emails[inbox]}</a>
-          </div>
-        )}
       </div>
       <form className="chat-form" onSubmit={onSubmit}>
-        <input className="chat-input chat-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" aria-label="Your name" autoComplete="name" maxLength={80} />
-        <div className="flex gap-2">
-          <input className="chat-input flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message…" aria-label="Message" maxLength={1000} />
-          <button type="submit" className="chat-send" aria-label="Send message" disabled={!text.trim()}><Send className="h-4 w-4" /></button>
-        </div>
+        <input className="chat-input chat-message" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message…" aria-label="Message" maxLength={1000} />
+        <button type="submit" className="chat-send" aria-label="Send message" disabled={!text.trim()}><Send className="h-4 w-4" /></button>
       </form>
     </div>
   );

@@ -952,14 +952,11 @@ html { scroll-behavior: smooth; }
 @keyframes typing { 50% { translate: 0 -4px; opacity: .5; } }
 .topic-chip { font-size: .85rem; font-weight: 500; padding: .5rem .9rem; border-radius: 9999px; color: var(--ink); background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--violet) 28%, transparent); transition: background .3s, transform .3s; }
 .topic-chip:hover { background: var(--lilac-soft); transform: translateY(-1px); }
-.handoff { display: inline-flex; align-items: center; gap: .5rem; padding: .65rem 1rem; border-radius: .8rem; font-size: .9rem; font-weight: 500; color: var(--cream); background: var(--ink); transition: transform .3s; }
-.handoff[data-kind="wa"] { background: var(--whatsapp); color: var(--paper); }
-.handoff:hover { transform: translateY(-2px); }
-.chat-form { display: flex; flex-direction: column; gap: .5rem; padding: 1rem; border-top: 1px solid color-mix(in oklab, var(--ink) 7%, transparent); }
+.chat-form { display: flex; align-items: center; gap: .5rem; padding: 1rem; border-top: 1px solid color-mix(in oklab, var(--ink) 7%, transparent); }
 .chat-input { min-width: 0; padding: .85rem 1rem; border-radius: .9rem; font-size: .95rem; color: var(--ink); background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 10%, transparent); outline: none; transition: box-shadow .3s; }
 .chat-input:focus { box-shadow: inset 0 0 0 1px var(--violet), 0 0 0 4px color-mix(in oklab, var(--violet) 18%, transparent); }
-.chat-name { max-width: 16rem; padding-block: .6rem; font-size: .88rem; }
-.chat-send { display: grid; place-items: center; width: 3rem; flex: none; border-radius: .9rem; color: var(--cream); background: var(--ink); transition: opacity .3s, transform .3s; }
+.chat-message { flex: 1 1 auto; height: 3rem; padding-block: 0; }
+.chat-send { display: grid; place-items: center; flex: 0 0 3rem; width: 3rem; height: 3rem; min-width: 3rem; max-width: 3rem; max-height: 3rem; border-radius: 9999px; color: var(--cream); background: var(--ink); transition: opacity .3s, transform .3s; }
 .chat-send:disabled { opacity: .35; cursor: default; }
 .chat-send:not(:disabled):hover { transform: translateY(-2px); }
 .contact-card { display: flex; align-items: center; gap: 1rem; padding: 1.4rem; border-radius: 1.5rem; color: var(--ink); background: color-mix(in oklab, var(--paper) 80%, transparent); backdrop-filter: blur(20px) saturate(140%); box-shadow: inset 0 1px 0 var(--paper), 0 2rem 4rem -2rem color-mix(in oklab, var(--scrim-c) 40%, transparent); transition: transform .5s cubic-bezier(.2,.8,.2,1), background .4s, opacity .9s ease, translate .9s cubic-bezier(.2,.8,.2,1); }
@@ -1156,9 +1153,9 @@ footer::before { content: ""; display: table; }
 /* More work: same card as the featured ones, without sticky stacking */
 .work-list { display: flex; flex-direction: column; gap: clamp(2rem, 4vw, 3rem); }
 .work-card { position: relative; }
-/* Wide screens: the picture stops short so paper runs well below it before the bottom fade */
+/* Wide screens: the picture sits in the middle of the card, level with the text */
 @media (min-width: 1024px) {
-  .work-card .prod-card-media { align-self: start; min-height: 0; aspect-ratio: 4 / 3; }
+  .work-card .prod-card-media { align-self: center; min-height: 0; aspect-ratio: 4 / 3; }
 }
 
 /* Blur stability: give every frosted surface its own GPU layer so the blur does not lag, smear or flash while scrolling */
@@ -1189,9 +1186,9 @@ footer::before { content: ""; display: table; }
 /* Contact "What happens next": cards follow their text, no empty space */
 .glass-tile.next-tile { min-height: 0; padding: 1.5rem; justify-content: flex-start; }
 
-/* More work, mid-wide screens: picture is square so it is not short, but paper still shows below it */
+/* More work, mid-wide screens: picture is square and centred in the card */
 @media (min-width: 1024px) and (max-width: 1279px) {
-  .work-card .prod-card-media { align-self: start; aspect-ratio: 1 / 1; min-height: 0; }
+  .work-card .prod-card-media { align-self: center; aspect-ratio: 1 / 1; min-height: 0; }
 }
 
 /* Terms / Privacy: painted gradient fills the whole screen behind the page (no photo), fixed so it stays put while scrolling */
@@ -1226,3 +1223,10 @@ body:has(.legal-bg) .site-shell { background-color: transparent; }
   -webkit-mask-image: linear-gradient(to bottom, var(--mask-on) 0%, var(--mask-on) 55%, transparent 100%);
   mask-image: linear-gradient(to bottom, var(--mask-on) 0%, var(--mask-on) 55%, transparent 100%);
 }
+
+/* Pills that sit on top of pictures: dark frosted so they read on any photo */
+.prod-tag, .badge[data-tone="glass"] { color: #fff; background: color-mix(in oklab, #000 48%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, #fff 28%, transparent); }
+.exp-media .badge { min-width: 0; max-width: calc(100% - 3.25rem); }
+.exp-media .badge > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exp-arrow { flex: none; }
+@media (max-width: 479px) { .exp-media .badge { font-size: .75rem; padding: .4rem .8rem; } }

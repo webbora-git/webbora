@@ -7,9 +7,9 @@ export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
       { title: "Who we are | Webbora" },
-      { name: "description", content: "Webbora is an online software company started by Alexander Mbelenzi. More than 200 engineers, and every project gets its own team." },
+      { name: "description", content: "Webbora is an online software company started by Alexander Mbelenzi. More than 50 developers, and every project gets its own team." },
       { property: "og:title", content: "Who we are | Webbora" },
-      { property: "og:description", content: "200+ engineers, fully online, and one team for every project." },
+      { property: "og:description", content: "50+ developers, fully online, and one team for every project." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "/about" },
       { name: "twitter:card", content: "summary_large_image" },

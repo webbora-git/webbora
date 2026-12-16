@@ -72,14 +72,14 @@ function Intro() {
       <HeroRipples />
       <div className="page-hero-body about-hero-body relative mx-auto w-[var(--site-w)] max-w-full pb-6 text-on-dark sm:pb-8 lg:pb-10">
         <div className="grid items-end gap-12 lg:grid-cols-[1.25fr_1fr]">
-          <div className="text-left">
+          <div className="text-center lg:text-left">
             <span className="chip-dark rise"><Compass className="h-3.5 w-3.5" />Our process</span>
             <h1 className="mt-6 font-display text-[clamp(2rem,4.2vw,3.5rem)] font-semibold leading-[1.05]" aria-live="polite">
               <span key={`a${active}`} className="rise block" style={{ animationDelay: "50ms" }}>{heroTitles[active]?.[0]}</span>
               <span key={`b${active}`} className="rise block text-on-dark/70" style={{ animationDelay: "180ms" }}>{heroTitles[active]?.[1]}</span>
             </h1>
-            <p key={`p${active}`} className="rise mt-5 max-w-xl text-[clamp(1rem,1.6vw,1.25rem)] text-on-dark/75" style={{ animationDelay: "320ms" }}>{s.d}</p>
-            <div className="rise mt-9 flex flex-wrap items-center gap-5" style={{ animationDelay: "450ms" }}>
+            <p key={`p${active}`} className="rise mx-auto mt-5 max-w-xl text-[clamp(1rem,1.6vw,1.25rem)] text-on-dark/75 lg:mx-0" style={{ animationDelay: "320ms" }}>{s.d}</p>
+            <div className="rise mt-9 flex flex-wrap items-center justify-center gap-5 lg:justify-start" style={{ animationDelay: "450ms" }}>
               <ChatLink label="Book a free call" className="btn-dark" onMouseMove={magnet} onMouseLeave={unmagnet}>Book a free call<ArrowRight className="btn-arrow h-4 w-4" /></ChatLink>
               <span className="text-sm text-on-dark/70">You get a fixed price, a demo every week, and you own the code.</span>
             </div>

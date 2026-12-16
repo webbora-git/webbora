@@ -199,7 +199,7 @@ function Work() {
             <div className="exp-media">
               <img src={w.img.src} alt={w.img.alt} width={1536} height={1024} loading="lazy" />
               <div className="relative flex h-full flex-col justify-between p-5">
-                <div className="flex items-center justify-between"><Badge tone="glass">{w.kind}</Badge><span className="exp-arrow"><ArrowUpRight className="h-4 w-4" /></span></div>
+                <div className="flex items-center justify-between gap-3"><Badge tone="glass"><span>{w.kind}</span></Badge><span className="exp-arrow"><ArrowUpRight className="h-4 w-4" /></span></div>
                 <div>
                   <h3 className="text-[1.75rem] font-medium leading-tight tracking-tight">{w.name}</h3>
                   <p className="mt-1 opacity-80">{w.lead}</p>
